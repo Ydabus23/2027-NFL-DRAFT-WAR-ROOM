@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 NFL Draft & Dynasty Analytics War Room</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#060a13',
+            panel: '#0d1424',
+            panelAlt: '#111b30',
+            line: '#1e2c48',
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #060a13; color: #e2e8f0; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #060a13; }
+    ::-webkit-scrollbar-thumb { background: #1e2c48; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334a74; }
+    .tab-btn.active { background: linear-gradient(135deg, rgba(56,189,248,0.18), rgba(99,102,241,0.18)); color: #38bdf8; border-color: rgba(56,189,248,0.45); }
+    .pos-QB { background: rgba(244,63,94,0.14); color: #fda4af; border: 1px solid rgba(244,63,94,0.35); }
+    .pos-RB { background: rgba(16,185,129,0.14); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+    .pos-WR { background: rgba(56,189,248,0.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+    .pos-TE { background: rgba(245,158,11,0.14); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
+    .glass-card { background: linear-gradient(180deg, rgba(15,23,42,0.92), rgba(11,18,34,0.96)); border: 1px solid #1e2c48; }
+    .row-hover:hover { background: rgba(56,189,248,0.06); }
+    .pill-active { background: #0ea5e9 !important; color: #060a13 !important; border-color: #38bdf8 !important; font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 overflow-x-hidden">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 border-b border-line bg-obsidian/95 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center font-mono font-extrabold text-obsidian text-sm shadow-lg shadow-sky-500/20">27</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">2027 NFL Draft & Dynasty War Room</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">UNIVERSAL v2.0</span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-mono">64 Prospects • Dec 13, 2026 • Post-Heisman Update • Configurable Scoring & Analytics Engine</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Stat Mode Toggle -->
+        <div class="inline-flex rounded-lg bg-panel border border-line p-0.5 text-xs">
+          <button id="btn-mode-2026" class="px-2.5 py-1 rounded-md font-semibold transition bg-sky-500 text-obsidian">2026 Season</button>
+          <button id="btn-mode-career" class="px-2.5 py-1 rounded-md font-semibold transition text-slate-400 hover:text-white">Career</button>
+        </div>
+        <!-- Quick Scoring Preset -->
+        <select id="quick-scoring" class="bg-panel border border-line text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-sky-400">
+          <option value="sf_tep05">SF • PPR • +0.5 TEP (4pt PaTD)</option>
+          <option value="sf_tep10">SF • PPR • +1.0 TEP (4pt PaTD)</option>
+          <option value="sf_6pt">SF • PPR • +0.5 TEP (6pt PaTD)</option>
+          <option value="1qb_ppr">1QB • Full PPR (No TEP)</option>
+          <option value="half_ppr">Half PPR • Standard</option>
+        </select>
+        <button id="btn-export-csv" class="px-3 py-1.5 rounded-lg bg-panel hover:bg-panelAlt border border-line text-xs font-semibold text-slate-200 transition">Export CSV</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+      <button data-tab="board" class="tab-btn active shrink-0 px-3.5 py-1.5 rounded-lg border border-transparent text-xs font-semibold text-slate-300 hover:text-white transition">Big Board & Efficiency</button>
+      <button data-tab="analytics" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg border border-transparent text-xs font-semibold text-slate-300 hover:text-white transition">Analytics Lab</button>
+      <button data-tab="compare" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg border border-transparent text-xs font-semibold text-slate-300 hover:text-white transition">Head-to-Head</button>
+      <button data-tab="tiers" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg border border-transparent text-xs font-semibold text-slate-300 hover:text-white transition">Tiers & Archetypes</button>
+      <button data-tab="mock" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg border border-transparent text-xs font-semibold text-slate-300 hover:text-white transition">Universal Mock Sim</button>
+      <button data-tab="settings" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg border border-transparent text-xs font-semibold text-slate-300 hover:text-white transition">Methodology & Team Layer</button>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- KPI Summary Strip -->
+    <section id="kpi-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></section>
+
+    <!-- TAB 1: BIG BOARD & EFFICIENCY EXPLORER -->
+    <section id="view-board" class="space-y-4">
+      <!-- Filter Bar -->
+      <div class="glass-card rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-mono uppercase text-slate-400 mr-1">Pos:</span>
+          <button data-pos="ALL" class="pos-filter pill-active px-2.5 py-1 rounded-md border border-line bg-obsidian text-xs text-slate-300 transition">ALL</button>
+          <button data-pos="QB" class="pos-filter px-2.5 py-1 rounded-md border border-line bg-obsidian text-xs text-rose-300 transition">QB</button>
+          <button data-pos="RB" class="pos-filter px-2.5 py-1 rounded-md border border-line bg-obsidian text-xs text-emerald-300 transition">RB</button>
+          <button data-pos="WR" class="pos-filter px-2.5 py-1 rounded-md border border-line bg-obsidian text-xs text-sky-300 transition">WR</button>
+          <button data-pos="TE" class="pos-filter px-2.5 py-1 rounded-md border border-line bg-obsidian text-xs text-amber-300 transition">TE</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filter-status" class="bg-obsidian border border-line text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-sky-400">
+            <option value="ALL">All Statuses</option>
+            <option value="DECLARED">Officially Declared (5)</option>
+            <option value="HEISMAN">2026 Heisman Finalists (4)</option>
+            <option value="CFP">CFP Contenders</option>
+            <option value="INJ">Injury-Affected 2026</option>
+            <option value="PFF">PFF Graded Only</option>
+          </select>
+          <select id="filter-arch" class="bg-obsidian border border-line text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-sky-400">
+            <option value="ALL">All Archetypes</option>
+          </select>
+          <select id="filter-tag" class="bg-obsidian border border-line text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-sky-400">
+            <option value="ALL">All Tags</option>
+            <option value="TARGET">Target</option>
+            <option value="SLEEPER">Sleeper</option>
+            <option value="WATCH">Watchlist</option>
+            <option value="FADE">Fade</option>
+          </select>
+          <input id="search-input" type="text" placeholder="Search player, school, archetype..." class="w-48 sm:w-60 bg-obsidian border border-line text-slate-100 placeholder-slate-500 text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-sky-400" />
+        </div>
+      </div>
+
+      <!-- Main Table -->
+      <div class="glass-card rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-line bg-panelAlt/80 text-[11px] font-mono uppercase tracking-wider text-slate-400 whitespace-nowrap">
+                <th data-sort="rank" class="sort-th cursor-pointer hover:text-sky-300 px-3 py-3 w-14">Rk</th>
+                <th data-sort="analyticsScore" class="sort-th cursor-pointer hover:text-sky-300 px-3 py-3 w-20">Score</th>
+                <th data-sort="name" class="sort-th cursor-pointer hover:text-sky-300 px-3 py-3">Prospect / Status</th>
+                <th data-sort="pos" class="sort-th cursor-pointer hover:text-sky-300 px-2 py-3 w-14">Pos</th>
+                <th class="px-2 py-3 hidden md:table-cell">Size / Cls</th>
+                <th class="px-3 py-3">Primary Production</th>
+                <th data-sort="effVal" class="sort-th cursor-pointer hover:text-sky-300 px-3 py-3">Efficiency</th>
+                <th data-sort="pff" class="sort-th cursor-pointer hover:text-sky-300 px-2.5 py-3 text-right">PFF</th>
+                <th data-sort="ppg" class="sort-th cursor-pointer hover:text-sky-300 px-2.5 py-3 text-right">F-PPG</th>
+                <th data-sort="dtRank" class="sort-th cursor-pointer hover:text-sky-300 px-2.5 py-3 hidden lg:table-cell">NFL Proj</th>
+                <th class="px-3 py-3 text-right">Tag</th>
+              </tr>
+            </thead>
+            <tbody id="board-tbody" class="divide-y divide-line/60 text-xs"></tbody>
+          </table>
+        </div>
+        <div id="board-footer" class="px-4 py-2.5 border-t border-line bg-panelAlt/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 font-mono"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ANALYTICS LAB -->
+    <section id="view-analytics" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Interactive Scatter Plot -->
+        <div class="lg:col-span-2 glass-card rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Interactive Production vs. Efficiency Matrix</h2>
+              <p class="text-[11px] text-slate-400">Click any prospect node to open their full analytical dossier.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="text-slate-400">X:</label>
+              <select id="scatter-x" class="bg-obsidian border border-line rounded-md px-2 py-1 text-xs text-slate-200">
+                <option value="ppg">Fantasy PPG</option>
+                <option value="rank">Consensus Rank</option>
+                <option value="ypg">Total YPG</option>
+                <option value="pff">PFF Grade</option>
+                <option value="totalTD">Total TDs</option>
+              </select>
+              <label class="text-slate-400">Y:</label>
+              <select id="scatter-y" class="bg-obsidian border border-line rounded-md px-2 py-1 text-xs text-slate-200">
+                <option value="analyticsScore">Composite Analytics Score</option>
+                <option value="effPct">Positional Efficiency %ile</option>
+                <option value="pff">PFF Grade</option>
+                <option value="ppg">Fantasy PPG</option>
+                <option value="totalYds">Total Yards</option>
+              </select>
+              <select id="scatter-pos" class="bg-obsidian border border-line rounded-md px-2 py-1 text-xs text-slate-200">
+                <option value="ALL">All Positions</option>
+                <option value="QB">QB Only</option>
+                <option value="RB">RB Only</option>
+                <option value="WR">WR Only</option>
+                <option value="TE">TE Only</option>
+              </select>
+            </div>
+          </div>
+          <div class="relative h-80 w-full">
+            <canvas id="chart-scatter"></canvas>
+          </div>
+        </div>
+
+        <!-- Positional Tier Distribution -->
+        <div class="glass-card rounded-xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Class Depth by Position & Tier</h2>
+            <p class="text-[11px] text-slate-400">Distribution of all 64 prospects across analytical tiers.</p>
+          </div>
+          <div class="relative h-80 w-full">
+            <canvas id="chart-tiers"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Positional Efficiency Leaderboards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="leaderboards-grid"></div>
+    </section>
+
+    <!-- TAB 3: HEAD-TO-HEAD COMPARATOR -->
+    <section id="view-compare" class="hidden space-y-5">
+      <div class="glass-card rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">Head-to-Head Prospect Comparator</h2>
+            <p class="text-[11px] text-slate-400">Normalized positional percentiles allow cross-position or same-position radar benchmarking.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button data-preset="heisman" class="compare-preset px-2.5 py-1 rounded-md bg-obsidian border border-line hover:border-sky-400 text-[11px] font-semibold text-amber-300 transition">2026 Heisman 4</button>
+            <button data-preset="qbs" class="compare-preset px-2.5 py-1 rounded-md bg-obsidian border border-line hover:border-sky-400 text-[11px] font-semibold text-rose-300 transition">Top 4 QBs</button>
+            <button data-preset="rbs" class="compare-preset px-2.5 py-1 rounded-md bg-obsidian border border-line hover:border-sky-400 text-[11px] font-semibold text-emerald-300 transition">Top 4 RBs</button>
+            <button data-preset="wrs" class="compare-preset px-2.5 py-1 rounded-md bg-obsidian border border-line hover:border-sky-400 text-[11px] font-semibold text-sky-300 transition">Top 4 WRs</button>
+            <button data-preset="tes" class="compare-preset px-2.5 py-1 rounded-md bg-obsidian border border-line hover:border-sky-400 text-[11px] font-semibold text-amber-200 transition">Top 4 TEs</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" id="compare-selectors"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <div class="lg:col-span-2 glass-card rounded-xl p-4">
+          <h3 class="text-xs font-mono uppercase text-slate-400 mb-2">5-Axis Positional Percentile Radar</h3>
+          <div class="relative h-80 w-full">
+            <canvas id="chart-radar"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-3 glass-card rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse" id="compare-table"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TIERS & ARCHETYPES -->
+    <section id="view-tiers" class="hidden space-y-4">
+      <div class="glass-card rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-mono uppercase text-slate-400 mr-1">Filter Pos:</span>
+          <button data-tpos="ALL" class="tier-pos-btn pill-active px-2.5 py-1 rounded-md border border-line bg-obsidian text-xs text-slate-300">ALL</button>
+          <button data-tpos="QB" class="tier-pos-btn px-2.5 py-1 rounded-md border border-line bg-obsidian text-xs text-rose-300">QB</button>
+          <button data-tpos="RB" class="tier-pos-btn px-2.5 py-1 rounded-md border border-line bg-obsidian text-xs text-emerald-300">RB</button>
+          <button data-tpos="WR" class="tier-pos-btn px-2.5 py-1 rounded-md border border-line bg-obsidian text-xs text-sky-300">WR</button>
+          <button data-tpos="TE" class="tier-pos-btn px-2.5 py-1 rounded-md border border-line bg-obsidian text-xs text-amber-300">TE</button>
+        </div>
+        <p class="text-[11px] text-slate-400 font-mono">Tiers derived from Composite Analytics Score & NFL Draft Capital Projection</p>
+      </div>
+      <div id="tiers-container" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 5: UNIVERSAL MOCK DRAFT SIMULATOR -->
+    <section id="view-mock" class="hidden space-y-4">
+      <div class="glass-card rounded-xl p-4 flex flex-wrap items-end justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Teams</label>
+            <select id="mock-teams" class="bg-obsidian border border-line rounded-lg px-2.5 py-1.5 text-xs text-white">
+              <option value="8">8 Teams</option>
+              <option value="10">10 Teams</option>
+              <option value="12" selected>12 Teams</option>
+              <option value="14">14 Teams</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Format</label>
+            <select id="mock-format" class="bg-obsidian border border-line rounded-lg px-2.5 py-1.5 text-xs text-white">
+              <option value="SF" selected>Superflex</option>
+              <option value="1QB">1QB</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Order</label>
+            <select id="mock-order" class="bg-obsidian border border-line rounded-lg px-2.5 py-1.5 text-xs text-white">
+              <option value="linear" selected>Linear (Dynasty)</option>
+              <option value="snake">Snake</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Rounds</label>
+            <select id="mock-rounds" class="bg-obsidian border border-line rounded-lg px-2.5 py-1.5 text-xs text-white">
+              <option value="2">2 Rounds</option>
+              <option value="3" selected>3 Rounds</option>
+              <option value="4">4 Rounds</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Your Slot</label>
+            <select id="mock-slot" class="bg-obsidian border border-line rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-mock-start" class="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-obsidian font-bold text-xs transition">Start / Reset Mock</button>
+          <button id="btn-mock-sim-turn" class="px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-semibold text-xs transition">Sim to My Pick</button>
+          <button id="btn-mock-sim-all" class="px-3 py-1.5 rounded-lg bg-panelAlt hover:bg-slate-800 border border-line text-slate-200 font-semibold text-xs transition">Auto-Finish</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Available Pool & User Picker -->
+        <div class="glass-card rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-mono uppercase text-slate-300 font-bold">On The Clock & Available</h3>
+            <span id="mock-clock-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30">Ready</span>
+          </div>
+          <div class="flex gap-1">
+            <button data-mpos="ALL" class="mock-pos-btn pill-active px-2 py-1 rounded border border-line bg-obsidian text-[11px]">ALL</button>
+            <button data-mpos="QB" class="mock-pos-btn px-2 py-1 rounded border border-line bg-obsidian text-[11px] text-rose-300">QB</button>
+            <button data-mpos="RB" class="mock-pos-btn px-2 py-1 rounded border border-line bg-obsidian text-[11px] text-emerald-300">RB</button>
+            <button data-mpos="WR" class="mock-pos-btn px-2 py-1 rounded border border-line bg-obsidian text-[11px] text-sky-300">WR</button>
+            <button data-mpos="TE" class="mock-pos-btn px-2 py-1 rounded border border-line bg-obsidian text-[11px] text-amber-300">TE</button>
+          </div>
+          <div id="mock-available-list" class="space-y-1.5 max-h-[460px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Draft Board Log & User Haul -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="glass-card rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-mono uppercase text-emerald-300 font-bold">Your Drafted Class</h3>
+              <button id="btn-mock-export" class="text-[11px] font-mono text-sky-400 hover:underline">Export Mock CSV</button>
+            </div>
+            <div id="mock-user-haul" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs"></div>
+          </div>
+          <div class="glass-card rounded-xl p-4">
+            <h3 class="text-xs font-mono uppercase text-slate-400 mb-2">Live Draft Ticker</h3>
+            <div id="mock-board-log" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-[340px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: METHODOLOGY, SCORING & TEAM LAYER -->
+    <section id="view-settings" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Custom Scoring Engine -->
+        <div class="glass-card rounded-xl p-5 space-y-4">
+          <div>
+            <h2 class="text-sm font-bold text-white">Configurable Scoring Engine</h2>
+            <p class="text-xs text-slate-400">Adjust league scoring rules below. All Fantasy PPG, Composite Analytics Scores, and Charts recalculate instantaneously.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <label class="space-y-1">
+              <span class="text-slate-400 font-mono">Reception (PPR)</span>
+              <input id="sc-ppr" type="number" step="0.25" value="1.0" class="w-full bg-obsidian border border-line rounded-lg px-3 py-2 text-white font-mono" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-400 font-mono">TE Premium Bonus</span>
+              <input id="sc-tep" type="number" step="0.25" value="0.5" class="w-full bg-obsidian border border-line rounded-lg px-3 py-2 text-white font-mono" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-400 font-mono">Passing TD Pts</span>
+              <input id="sc-patd" type="number" step="1" value="4" class="w-full bg-obsidian border border-line rounded-lg px-3 py-2 text-white font-mono" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-400 font-mono">INT Penalty</span>
+              <input id="sc-int" type="number" step="0.5" value="-2" class="w-full bg-obsidian border border-line rounded-lg px-3 py-2 text-white font-mono" />
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-apply-scoring" class="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-obsidian font-bold text-xs transition">Apply Scoring</button>
+            <button id="btn-reset-all" class="px-4 py-2 rounded-lg bg-obsidian hover:bg-rose-500/20 border border-line hover:border-rose-500/40 text-slate-300 hover:text-rose-300 font-semibold text-xs transition">Reset Local Edits</button>
+          </div>
+        </div>
+
+        <!-- Modular Team Layer (JSON Import/Export) -->
+        <div class="glass-card rounded-xl p-5 space-y-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold text-white">Plug-In Team & Custom Board Layer</h2>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">MODULAR JSON</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">Keep the public build universal while saving your personal tags, scouting notes, custom rankings, or future draft-pick overlays as portable JSON.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-json" class="px-3.5 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs transition">Download Config JSON</button>
+            <label class="cursor-pointer px-3.5 py-2 rounded-lg bg-obsidian hover:bg-panelAlt border border-line text-slate-200 font-semibold text-xs transition">
+              Import Config JSON
+              <input id="input-import-json" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+          <div class="p-3 rounded-lg bg-obsidian border border-line font-mono text-[11px] text-slate-400 leading-relaxed">
+            <div class="text-sky-300 font-bold mb-1">// Supported Extension Schema</div>
+            { "scoring": { "ppr": 1, "tePremium": 0.5, "passTdPts": 4 }, "tags": { "1": "TARGET" }, "notes": { "1": "..." }, "teamOverlay": { "picks": [], "roster": [] } }
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytical Methodology Card -->
+      <div class="glass-card rounded-xl p-5 space-y-3">
+        <h2 class="text-sm font-bold text-white">Analytics Methodology & Data Provenance</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300 leading-relaxed">
+          <div class="p-3.5 rounded-lg bg-obsidian border border-line space-y-1.5">
+            <div class="font-mono text-sky-300 font-bold">1. Composite Analytics Score (0–100)</div>
+            <p>Each prospect is scored within their position group using a weighted composite: <strong class="text-white">35% Draft Capital & Consensus Rank</strong>, <strong class="text-white">30% Dynamic Fantasy PPG Percentile</strong>, <strong class="text-white">20% Position-Native Efficiency Percentile</strong>, and <strong class="text-white">15% PFF Grade</strong> (automatically re-normalized if a prospect has no published PFF grade).</p>
+          </div>
+          <div class="p-3.5 rounded-lg bg-obsidian border border-line space-y-1.5">
+            <div class="font-mono text-emerald-300 font-bold">2. Position-Native Efficiency Index</div>
+            <p><strong class="text-rose-300">QB:</strong> TD:INT ratio & Pass YPG (plus Completion % where verified). <strong class="text-emerald-300">RB:</strong> Yards Per Carry (YPC) & Scrimmage YPG. <strong class="text-sky-300">WR / TE:</strong> Yards Per Reception (YPR) & Receiving YPG (plus PFF YPRR where verified).</p>
+          </div>
+          <div class="p-3.5 rounded-lg bg-obsidian border border-line space-y-1.5">
+            <div class="font-mono text-amber-300 font-bold">3. Verified Data Sources (Dec 12, 2026)</div>
+            <p>Regular-season final box scores, 2026 Heisman finalist totals, Drafttek Big Board & positional measurables (HT/WT/Class), PFF seasonal grades & YPRR, and NFL.com's official 2027 Underclassmen Declaration Tracker. Missing metrics display cleanly as <span class="font-mono">—</span>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PROSPECT DOSSIER SLIDE-OVER DRAWER -->
+  <div id="dossier-backdrop" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex justify-end">
+    <div id="dossier-panel" class="w-full max-w-xl bg-panel border-l border-line h-full overflow-y-auto p-5 sm:p-6 space-y-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div id="dossier-header"></div>
+        <button id="btn-close-dossier" class="px-2.5 py-1 rounded-lg bg-obsidian border border-line text-slate-400 hover:text-white text-xs font-mono">ESC ✕</button>
+      </div>
+      <div id="dossier-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      <div id="dossier-percentiles" class="glass-card rounded-xl p-4 space-y-2.5"></div>
+      <div id="dossier-stats" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      <div id="dossier-scouting" class="glass-card rounded-xl p-4 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg bg-sky-500 text-obsidian font-semibold text-xs shadow-xl"></div>
+
+<script>
+const BASE_PROSPECTS = [{"id":1,"rank":1,"name":"Jeremiah Smith","pos":"WR","school":"Ohio St.","gp":12,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":94,"recYds":1572,"recTD":20,"pff":null,"source":"OhioStateBuckeyes.com (Nov 28, 2026)","tag":"","forty":"","nflTeam":"","notes":"2026 HEISMAN TROPHY WINNER (2,341 pts, 618 1st-place votes, record 96.35% of ballots). FBS-leading 1,572 rec yds & Big Ten-record 20 TDs (3.98 YPRR).","career":{"seasons":3,"gp":39,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":243,"recYds":3875,"recTD":44},"ht":"6'3\"","wt":223,"cls":"JR","dtRank":1,"compPct":null,"yprr":3.98,"fumbles":null,"declared":false,"heisman":true,"heismanWinner":true,"cfp":false,"inj":false,"arch":"Alpha X WR","nflProj":"Rd 1 (#1\u20134)","nflPick":null},{"id":2,"rank":2,"name":"Charlie Becker","pos":"WR","school":"Indiana","gp":13,"passYds":0,"passTD":0,"int":0,"rushAtt":1,"rushYds":22,"rushTD":1,"rec":67,"recYds":1293,"recTD":14,"pff":90.8,"source":"247Sports / PFF (Nov 29, 2026)","tag":"","forty":"","nflTeam":"","notes":"90.8 PFF grade (top-3 FBS WR) & 3.67 YPRR; 67 rec, 1,293 yds, 14 TDs for CFP contender Indiana.","career":{"seasons":3,"gp":32,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":87,"recYds":1629,"recTD":15},"ht":"6'3\"","wt":209,"cls":"JR","dtRank":5,"compPct":null,"yprr":3.67,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Alpha X WR","nflProj":"Rd 1 (#10)","nflPick":null},{"id":3,"rank":3,"name":"Drew Mestemaker","pos":"QB","school":"Oklahoma St.","gp":12,"passYds":3930,"passTD":34,"int":11,"rushAtt":52,"rushYds":181,"rushTD":5,"rec":0,"recYds":0,"recTD":0,"pff":81.9,"source":"CBS Sports / SI (Nov 29, 2026)","tag":"","forty":"","nflTeam":"","notes":"DECLARED (Dec 2026). Former walk-on who threw for 3,930 yds & 34 TDs under Eric Morris; high-ceiling Round 1 QB1 contender.","career":{"seasons":3,"gp":29,"passYds":8080,"passTD":66,"int":21,"rushYds":260,"rushTD":9,"rec":0,"recYds":0,"recTD":0},"ht":"6'4\"","wt":211,"cls":"RSO","dtRank":4,"compPct":65.4,"yprr":null,"fumbles":null,"declared":true,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Aggressive Playmaker QB","nflProj":"Rd 1 (#3)","nflPick":null},{"id":4,"rank":4,"name":"Jadan Baugh","pos":"RB","school":"Florida","gp":12,"passYds":0,"passTD":0,"int":0,"rushAtt":217,"rushYds":1037,"rushTD":17,"rec":11,"recYds":73,"recTD":0,"pff":84.6,"source":"247Sports / SEC Sports (Nov 28, 2026)","tag":"","forty":"","nflTeam":"","notes":"230-lb bellcow with 17 rushing TDs, 0 fumbles, and 84.6 PFF grade. Consensus RB1 on Drafttek (#11 overall).","career":{"seasons":3,"gp":34,"passYds":0,"passTD":0,"int":0,"rushYds":2748,"rushTD":31,"rec":48,"recYds":316,"recTD":2},"ht":"6'1\"","wt":230,"cls":"JR","dtRank":11,"compPct":null,"yprr":null,"fumbles":0,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Workhorse Power RB","nflProj":"Rd 1 (#26)","nflPick":null},{"id":5,"rank":5,"name":"Ahmad Hardy","pos":"RB","school":"Missouri","gp":3,"passYds":0,"passTD":0,"int":0,"rushAtt":16,"rushYds":54,"rushTD":0,"rec":0,"recYds":0,"recTD":0,"pff":null,"source":"StatMuse (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"2026 cut short by injury; elite contact balance and burst on 2025 tape keep him in Day 2 conversations.","career":{"seasons":3,"gp":29,"passYds":0,"passTD":0,"int":0,"rushYds":3041,"rushTD":28,"rec":15,"recYds":90,"recTD":0},"ht":"5'9\"","wt":210,"cls":"JR","dtRank":89,"compPct":null,"yprr":null,"fumbles":1,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":true,"arch":"Compact Contact RB","nflProj":"Rd 2","nflPick":null},{"id":6,"rank":6,"name":"Darian Mensah","pos":"QB","school":"Miami","gp":13,"passYds":3984,"passTD":36,"int":4,"rushAtt":null,"rushYds":196,"rushTD":2,"rec":0,"recYds":0,"recTD":0,"pff":null,"source":"KSL / MiamiHurricanes.com (Dec 5, 2026)","tag":"","forty":"","nflTeam":"","notes":"2026 Heisman Finalist (4th, 286 pts). 76.1% completion rate, 3,984 pass yds, 36 TDs, 4 INTs (128.7 NFLPR) for 11-2 Miami.","career":{"seasons":3,"gp":37,"passYds":9599,"passTD":86,"int":14,"rushYds":290,"rushTD":4,"rec":0,"recYds":0,"recTD":0},"ht":"6'3\"","wt":205,"cls":"RJR","dtRank":17,"compPct":76.1,"yprr":null,"fumbles":null,"declared":false,"heisman":true,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Pocket Processor QB","nflProj":"Rd 1 (#7\u20139)","nflPick":null},{"id":7,"rank":7,"name":"Kewan Lacy","pos":"RB","school":"Ole Miss","gp":6,"passYds":0,"passTD":0,"int":0,"rushAtt":79,"rushYds":374,"rushTD":5,"rec":null,"recYds":33,"recTD":0,"pff":null,"source":"StatMuse / FOX Sports (Nov 2026)","tag":"","forty":"4.43","nflTeam":"","notes":"4.43 speed with three-down juice; 2026 limited by injury after explosive early-season efficiency.","career":{"seasons":3,"gp":27,"passYds":0,"passTD":0,"int":0,"rushYds":2059,"rushTD":29,"rec":22,"recYds":219,"recTD":0},"ht":"5'10\"","wt":210,"cls":"JR","dtRank":56,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":true,"arch":"Explosive All-Purpose RB","nflProj":"Rd 1\u20132","nflPick":null},{"id":8,"rank":8,"name":"KJ Duff","pos":"WR","school":"Rutgers","gp":8,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":45,"recYds":774,"recTD":9,"pff":84.6,"source":"Rutgers Athletics / PFF (Nov 16, 2026)","tag":"","forty":"","nflTeam":"","notes":"6'5\" boundary mismatch; 2026 shortened by injury, high-point red-zone profile.","career":{"seasons":3,"gp":32,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":132,"recYds":2283,"recTD":17},"ht":"6'5\"","wt":219,"cls":"JR","dtRank":52,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":true,"arch":"Contested-Catch X WR","nflProj":"Rd 2","nflPick":null},{"id":9,"rank":9,"name":"CJ Carr","pos":"QB","school":"Notre Dame","gp":10,"passYds":2965,"passTD":27,"int":4,"rushAtt":null,"rushYds":93,"rushTD":4,"rec":0,"recYds":0,"recTD":0,"pff":null,"source":"Field Level Media / Cuse.com (Nov 28, 2026)","tag":"","forty":"","nflTeam":"","notes":"Point-guard distributor with elite pre/post-snap processing (67.2% comp, 27 TD, 4 INT, 115.3 NFLPR).","career":{"seasons":3,"gp":22,"passYds":4380,"passTD":40,"int":7,"rushYds":160,"rushTD":5,"rec":0,"recYds":0,"recTD":0},"ht":"6'2\"","wt":210,"cls":"RSO","dtRank":13,"compPct":67.2,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Pocket Processor QB","nflProj":"Rd 1 (#3\u20134)","nflPick":null},{"id":10,"rank":10,"name":"Nick Marsh","pos":"WR","school":"Indiana","gp":12,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":48,"recYds":846,"recTD":10,"pff":78.5,"source":"StatMuse / PFF (Dec 5, 2026)","tag":"","forty":"","nflTeam":"","notes":"Long-striding 6'3\" vertical threat opposite Charlie Becker; top-25 NFL Draft projection.","career":{"seasons":3,"gp":33,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":142,"recYds":2060,"recTD":17},"ht":"6'3\"","wt":203,"cls":"JR","dtRank":23,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Perimeter Z WR","nflProj":"Rd 1","nflPick":null},{"id":11,"rank":11,"name":"Dante Moore","pos":"QB","school":"Oregon","gp":4,"passYds":929,"passTD":9,"int":0,"rushAtt":null,"rushYds":0,"rushTD":0,"rec":0,"recYds":0,"recTD":0,"pff":null,"source":"FOX Sports / StatMuse (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Suffered Sept 26 concussion; 69.4% comp, 9 TD, 0 INT (130.0 NFLPR) before injury after leading FBS in big-time throws in 2025.","career":{"seasons":4,"gp":30,"passYds":6150,"passTD":50,"int":19,"rushYds":120,"rushTD":2,"rec":0,"recYds":0,"recTD":0},"ht":"6'3\"","wt":206,"cls":"RJR","dtRank":36,"compPct":69.4,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":true,"arch":"Pocket Processor QB","nflProj":"Rd 1 (#1)","nflPick":null},{"id":12,"rank":12,"name":"Jamal Roberts","pos":"RB","school":"Missouri","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":259,"rushYds":1202,"rushTD":9,"rec":17,"recYds":126,"recTD":1,"pff":72.8,"source":"PFF (Nov 18, 2026)","tag":"","forty":"4.52","nflTeam":"","notes":"Stepped into bellcow workload (259 carries, 1,202 yds, 9 TDs) after Ahmad Hardy's injury.","career":{"seasons":4,"gp":37,"passYds":0,"passTD":0,"int":0,"rushYds":2101,"rushTD":18,"rec":40,"recYds":288,"recTD":2},"ht":"5'11\"","wt":212,"cls":"RJR","dtRank":193,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Workhorse Power RB","nflProj":"Day 3 / UDFA","nflPick":null},{"id":13,"rank":13,"name":"Nate Frazier","pos":"RB","school":"Georgia","gp":6,"passYds":0,"passTD":0,"int":0,"rushAtt":102,"rushYds":573,"rushTD":11,"rec":null,"recYds":31,"recTD":0,"pff":null,"source":"Stat Sniper / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"High-efficiency Georgia runner (5.6 YPC, 11 TDs, 0 fumbles) limited by midseason injury.","career":{"seasons":3,"gp":32,"passYds":0,"passTD":0,"int":0,"rushYds":2094,"rushTD":22,"rec":34,"recYds":247,"recTD":2},"ht":"5'10\"","wt":205,"cls":"JR","dtRank":125,"compPct":null,"yprr":null,"fumbles":0,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":true,"arch":"Explosive All-Purpose RB","nflProj":"Rd 2","nflPick":null},{"id":14,"rank":14,"name":"Arch Manning","pos":"QB","school":"Texas","gp":12,"passYds":2679,"passTD":22,"int":11,"rushAtt":null,"rushYds":147,"rushTD":4,"rec":0,"recYds":0,"recTD":0,"pff":null,"source":"RotoWire SEC Champ (Dec 5, 2026)","tag":"","forty":"","nflTeam":"","notes":"Prototypical 6'4\" 230-lb frame and mobility, but inconsistent 2026 accuracy (22 TD, 11 INT) clouds 2027 declaration.","career":{"seasons":4,"gp":36,"passYds":6330,"passTD":54,"int":19,"rushYds":360,"rushTD":8,"rec":0,"recYds":0,"recTD":0},"ht":"6'4\"","wt":230,"cls":"RJR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Dual-Threat QB","nflProj":"Rd 1 (#2)","nflPick":null},{"id":15,"rank":15,"name":"Austin Simmons","pos":"QB","school":"Missouri","gp":12,"passYds":3082,"passTD":28,"int":6,"rushAtt":null,"rushYds":15,"rushTD":0,"rec":0,"recYds":0,"recTD":0,"pff":83.1,"source":"PFF / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"DECLARED (Dec 7, 2026). Left-handed cannon arm; 3,082 yds, 28 TD, 6 INT (8.6 YPA) in first full year as Missouri starter.","career":{"seasons":3,"gp":26,"passYds":3405,"passTD":27,"int":8,"rushYds":65,"rushTD":1,"rec":0,"recYds":0,"recTD":0},"ht":"6'4\"","wt":215,"cls":"RJR","dtRank":21,"compPct":63.7,"yprr":null,"fumbles":null,"declared":true,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Big-Arm Pocket QB","nflProj":"Day 2","nflPick":null},{"id":16,"rank":16,"name":"Trey'Dez Green","pos":"TE","school":"LSU","gp":8,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":47,"recYds":569,"recTD":4,"pff":70.2,"source":"RotoWire / Stat Sniper (Nov 16, 2026)","tag":"","forty":"","nflTeam":"","notes":"DECLARED (Dec 11, 2026). Former LSU basketball player; 47 rec, 569 yds, 4 TDs in 8 games. Projected Round 1 TE1.","career":{"seasons":3,"gp":28,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":80,"recYds":940,"recTD":13},"ht":"6'6\"","wt":240,"cls":"JR","dtRank":24,"compPct":null,"yprr":null,"fumbles":null,"declared":true,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Mismatch Slot TE","nflProj":"Rd 1 (#19)","nflPick":null},{"id":17,"rank":17,"name":"Ryan Wingo","pos":"WR","school":"Texas","gp":12,"passYds":0,"passTD":0,"int":0,"rushAtt":null,"rushYds":5,"rushTD":0,"rec":56,"recYds":752,"recTD":5,"pff":69.1,"source":"RotoWire SEC Champ (Dec 5, 2026)","tag":"","forty":"","nflTeam":"","notes":"Explosive YAC and vertical speed receiver; smooth accelerator with big-play upside.","career":{"seasons":3,"gp":36,"passYds":0,"passTD":0,"int":0,"rushYds":25,"rushTD":0,"rec":131,"recYds":1897,"recTD":13},"ht":"6'2\"","wt":210,"cls":"JR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Perimeter Z WR","nflProj":"Rd 2","nflPick":null},{"id":18,"rank":18,"name":"Wyatt Young","pos":"WR","school":"Oklahoma St.","gp":8,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":57,"recYds":912,"recTD":9,"pff":83.9,"source":"SI / PFF (Nov 29, 2026)","tag":"","forty":"","nflTeam":"","notes":"Drew Mestemaker's primary weapon; dynamic route technician with top-60 NFL Draft buzz.","career":{"seasons":3,"gp":34,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":138,"recYds":2342,"recTD":22},"ht":"6'0\"","wt":190,"cls":"JR","dtRank":58,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Slot / YAC WR","nflProj":"Day 2","nflPick":null},{"id":19,"rank":19,"name":"Cam Coleman","pos":"WR","school":"Texas","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":25,"recYds":425,"recTD":7,"pff":69.6,"source":"RotoWire SEC Champ (Dec 5, 2026)","tag":"","forty":"","nflTeam":"","notes":"Former 5-star top-5 recruit; elite catch radius and traits, just 20 years old on draft day.","career":{"seasons":3,"gp":32,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":116,"recYds":1715,"recTD":20},"ht":"6'3\"","wt":201,"cls":"JR","dtRank":41,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Alpha X WR","nflProj":"Rd 1 (#10)","nflPick":null},{"id":20,"rank":20,"name":"Jamari Johnson","pos":"TE","school":"Oregon","gp":8,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":39,"recYds":458,"recTD":4,"pff":71.5,"source":"Stat Sniper / PFF (Nov 17, 2026)","tag":"","forty":"","nflTeam":"","notes":"Senior Bowl top-30 prospect; scouts grade his pure receiving ceiling above 2026 #16 pick Kenyon Sadiq.","career":{"seasons":4,"gp":35,"passYds":0,"passTD":0,"int":0,"rushYds":4,"rushTD":1,"rec":77,"recYds":1073,"recTD":7},"ht":"6'5\"","wt":257,"cls":"RJR","dtRank":33,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Seam & YAC TE","nflProj":"Rd 1 (#24)","nflPick":null},{"id":21,"rank":21,"name":"Deuce Alexander","pos":"WR","school":"Ole Miss","gp":12,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":15,"rushTD":0,"rec":57,"recYds":726,"recTD":7,"pff":null,"source":"Ole Miss Athletics (Nov 27, 2026)","tag":"","forty":"","nflTeam":"","notes":"Shifty separator and YAC creator for CFP Ole Miss; crisp route stem work.","career":{"seasons":4,"gp":36,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":132,"recYds":1801,"recTD":10},"ht":"6'0\"","wt":180,"cls":"RJR","dtRank":65,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Slot / YAC WR","nflProj":"Day 2","nflPick":null},{"id":22,"rank":22,"name":"Luke Reynolds","pos":"TE","school":"Virginia Tech","gp":12,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":75,"recYds":718,"recTD":7,"pff":84.4,"source":"PFF / Stat Sniper (Nov 17, 2026)","tag":"","forty":"","nflTeam":"","notes":"High-volume reception machine (75 rec, 718 yds, 7 TDs, 84.4 PFF) after following James Franklin to Virginia Tech.","career":{"seasons":3,"gp":37,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":92,"recYds":953,"recTD":7},"ht":"6'4\"","wt":250,"cls":"JR","dtRank":46,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"PPR Chain-Mover TE","nflProj":"Rd 2","nflPick":null},{"id":23,"rank":23,"name":"Trinidad Chambliss","pos":"QB","school":"Ole Miss","gp":12,"passYds":3089,"passTD":26,"int":9,"rushAtt":68,"rushYds":271,"rushTD":8,"rec":0,"recYds":0,"recTD":0,"pff":null,"source":"Ole Miss Athletics (Nov 27, 2026)","tag":"","forty":"","nflTeam":"","notes":"Playmaking creator for Ole Miss; 3,089 pass yds + 271 rush yds, top-40 Drafttek grade.","career":{"seasons":4,"gp":48,"passYds":9702,"passTD":72,"int":18,"rushYds":1150,"rushTD":22,"rec":0,"recYds":0,"recTD":0},"ht":"6'0\"","wt":200,"cls":"RSR","dtRank":40,"compPct":63.2,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Dual-Threat QB","nflProj":"Rd 1\u20132 (#38)","nflPick":null},{"id":24,"rank":24,"name":"Mark Fletcher Jr.","pos":"RB","school":"Miami","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":157,"rushYds":709,"rushTD":15,"rec":13,"recYds":122,"recTD":1,"pff":81.7,"source":"KSL ACC Champ / PFF (Dec 5, 2026)","tag":"","forty":"","nflTeam":"","notes":"225-lb physical downhill hammer with 15 rushing TDs for ACC contender Miami.","career":{"seasons":4,"gp":46,"passYds":0,"passTD":0,"int":0,"rushYds":2850,"rushTD":36,"rec":44,"recYds":419,"recTD":3},"ht":"6'1\"","wt":225,"cls":"SR","dtRank":126,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Workhorse Power RB","nflProj":"Day 3 / UDFA","nflPick":null},{"id":25,"rank":25,"name":"Ryan Coleman-Williams","pos":"WR","school":"Alabama","gp":8,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":32,"recYds":497,"recTD":4,"pff":null,"source":"USA Today / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Ultra-young explosive playmaker with elite tracking and open-field burst.","career":{"seasons":3,"gp":35,"passYds":0,"passTD":0,"int":0,"rushYds":40,"rushTD":2,"rec":129,"recYds":2051,"recTD":19},"ht":"6'1\"","wt":180,"cls":"JR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Field Stretcher WR","nflProj":"Rd 1 (#1","nflPick":null},{"id":63,"rank":26,"name":"Devon Dampier","pos":"QB","school":"Utah","gp":13,"passYds":3329,"passTD":33,"int":9,"compPct":65.6,"rushAtt":null,"rushYds":767,"rushTD":12,"rec":0,"recYds":0,"recTD":0,"pff":null,"yprr":null,"fumbles":null,"ht":"5'10\"","wt":210,"cls":"SR","dtRank":281,"declared":false,"heisman":true,"cfp":true,"inj":false,"arch":"Dual-Threat QB","tag":"","forty":"","nflTeam":"","nflProj":"Day 3 / UDFA","nflPick":null,"source":"FOX Sports / Drafttek (Dec 12, 2026)","notes":"2026 Heisman Runner-Up (2nd, 1,844 pts, 253 1st-place votes). Led undefeated 13-0 Utah with 45 total TDs (3,329 pass yds, 767 rush yds); 5'10\" frame creates polarizing NFL Draft projection.","career":null},{"id":26,"rank":27,"name":"Hollywood Smothers","pos":"RB","school":"Texas","gp":6,"passYds":0,"passTD":0,"int":0,"rushAtt":69,"rushYds":283,"rushTD":2,"rec":0,"recYds":0,"recTD":0,"pff":73.2,"source":"FOX Sports / PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Elusive change-of-pace & receiving back; 2026 season shortened by injury.","career":{"seasons":4,"gp":33,"passYds":0,"passTD":0,"int":0,"rushYds":1835,"rushTD":14,"rec":67,"recYds":532,"recTD":4},"ht":"5'11\"","wt":195,"cls":"RJR","dtRank":155,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":true,"arch":"Explosive Space RB","nflProj":"Day 2","nflPick":null},{"id":27,"rank":28,"name":"Bryant Wesco Jr.","pos":"WR","school":"Clemson","gp":9,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":47,"recYds":536,"recTD":6,"pff":67.3,"source":"Stat Sniper / PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Smooth boundary route-runner with vertical separation and reliable hands.","career":{"seasons":3,"gp":30,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":119,"recYds":1781,"recTD":12},"ht":"6'2\"","wt":185,"cls":"JR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Perimeter Z WR","nflProj":"Day 3 / UDFA","nflPick":null},{"id":28,"rank":29,"name":"Anthony Evans","pos":"WR","school":"Miss St.","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":65,"recYds":800,"recTD":5,"pff":72.9,"source":"PFF / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"High-volume slot weapon with strong PPR floor and quick-twitch separation.","career":{"seasons":4,"gp":39,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":145,"recYds":1754,"recTD":10},"ht":"5'11\"","wt":180,"cls":"SR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Slot / YAC WR","nflProj":"Day 3 / UDFA","nflPick":null},{"id":64,"rank":30,"name":"Gio Lopez","pos":"QB","school":"Wake Forest","gp":13,"passYds":3132,"passTD":25,"int":2,"compPct":66.2,"rushAtt":null,"rushYds":490,"rushTD":12,"rec":0,"recYds":0,"recTD":0,"pff":null,"yprr":null,"fumbles":null,"ht":"6'0\"","wt":220,"cls":"RJR","dtRank":447,"declared":false,"heisman":true,"cfp":true,"inj":false,"arch":"Dual-Threat QB","tag":"","forty":"","nflTeam":"","nflProj":"Day 3 / Return","nflPick":null,"source":"DAZN / Drafttek (Dec 12, 2026)","notes":"2026 Heisman Finalist (3rd, 623 pts, 23 1st-place votes). Led 12-1 Wake Forest to ACC title with 37 total TDs (25 pass, 12 rush) and just 2 INTs (122.1 NFLPR); has 1 year of eligibility left.","career":null},{"id":29,"rank":31,"name":"Dylan Riley","pos":"RB","school":"Boise St.","gp":13,"passYds":0,"passTD":0,"int":0,"rushAtt":242,"rushYds":1516,"rushTD":14,"rec":28,"recYds":353,"recTD":2,"pff":90.4,"source":"RotoWire Pac-12 Champ (Dec 5, 2026)","tag":"","forty":"4.45","nflTeam":"","notes":"1,516 rushing yds & 14 TDs (6.3 YPC) with 4.45 speed for CFP Boise State.","career":{"seasons":3,"gp":35,"passYds":0,"passTD":0,"int":0,"rushYds":2551,"rushTD":25,"rec":38,"recYds":399,"recTD":3},"ht":"5'10\"","wt":192,"cls":"JR","dtRank":143,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Explosive All-Purpose RB","nflProj":"Rd 2","nflPick":null},{"id":30,"rank":32,"name":"T.J. Moore","pos":"WR","school":"Clemson","gp":8,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":39,"recYds":375,"recTD":1,"pff":null,"source":"RotoWire / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Prototypical boundary size/speed profile; strong ball-tracking downfield.","career":{"seasons":3,"gp":34,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":136,"recYds":1863,"recTD":10},"ht":"6'3\"","wt":200,"cls":"JR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Alpha X WR","nflProj":"Day 3 / UDFA","nflPick":null},{"id":31,"rank":33,"name":"DJ Vonnahme","pos":"TE","school":"Iowa","gp":9,"passYds":0,"passTD":0,"int":0,"rushAtt":3,"rushYds":12,"rushTD":0,"rec":36,"recYds":343,"recTD":3,"pff":76.3,"source":"FOX Sports / PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"John Mackey Semifinalist; classic Iowa inline blocker with steady 3-down snap floor (76.3 PFF).","career":{"seasons":3,"gp":26,"passYds":0,"passTD":0,"int":0,"rushYds":12,"rushTD":0,"rec":65,"recYds":777,"recTD":7},"ht":"6'5\"","wt":245,"cls":"SR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Inline Balanced TE","nflProj":"Day 3 / UDFA","nflPick":null},{"id":32,"rank":34,"name":"Reed Harris","pos":"WR","school":"Arizona St.","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":58,"recYds":987,"recTD":9,"pff":85.1,"source":"ASU Athletics / PFF (Nov 19, 2026)","tag":"","forty":"","nflTeam":"","notes":"Big-bodied 6'4\" 217-lb riser (Drafttek #27 overall); wins contested catches and vertical routes.","career":{"seasons":4,"gp":39,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":116,"recYds":2148,"recTD":18},"ht":"6'4\"","wt":217,"cls":"RJR","dtRank":27,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Alpha X WR","nflProj":"Rd 1 (#23)","nflPick":null},{"id":33,"rank":35,"name":"Raleek Brown","pos":"RB","school":"Texas","gp":11,"passYds":0,"passTD":0,"int":0,"rushAtt":141,"rushYds":614,"rushTD":6,"rec":24,"recYds":126,"recTD":3,"pff":73.5,"source":"RotoWire SEC Champ (Dec 5, 2026)","tag":"","forty":"","nflTeam":"","notes":"Versatile passing-down weapon and space runner with high PPR reception upside.","career":{"seasons":5,"gp":40,"passYds":0,"passTD":0,"int":0,"rushYds":1998,"rushTD":14,"rec":78,"recYds":548,"recTD":8},"ht":"5'8\"","wt":195,"cls":"RSR","dtRank":272,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Explosive Space RB","nflProj":"Day 2","nflPick":null},{"id":34,"rank":36,"name":"LaNorris Sellers","pos":"QB","school":"South Carolina","gp":9,"passYds":2309,"passTD":18,"int":8,"rushAtt":null,"rushYds":637,"rushTD":5,"rec":0,"recYds":0,"recTD":0,"pff":null,"source":"StatMuse / Stat Sniper (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"240-lb physical rushing freak (637 rush yds); raw passer with massive Konami-code fantasy ceiling.","career":{"seasons":4,"gp":34,"passYds":7157,"passTD":51,"int":19,"rushYds":1632,"rushTD":18,"rec":0,"recYds":0,"recTD":0},"ht":"6'3\"","wt":240,"cls":"RJR","dtRank":61,"compPct":61.9,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Dual-Threat QB","nflProj":"Rd 1 (#17)","nflPick":null},{"id":35,"rank":37,"name":"Isaac Brown","pos":"RB","school":"Louisville","gp":9,"passYds":0,"passTD":0,"int":0,"rushAtt":120,"rushYds":834,"rushTD":8,"rec":17,"recYds":144,"recTD":2,"pff":79.7,"source":"PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Home-run hitter averaging nearly 7.0 YPC (834 yds on 120 carries); explosive Best Ball weapon.","career":{"seasons":3,"gp":31,"passYds":0,"passTD":0,"int":0,"rushYds":2802,"rushTD":26,"rec":59,"recYds":345,"recTD":3},"ht":"5'9\"","wt":190,"cls":"JR","dtRank":96,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":true,"arch":"Explosive Space RB","nflProj":"Day 2","nflPick":null},{"id":36,"rank":38,"name":"Mario Craver","pos":"WR","school":"Texas A&M","gp":8,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":39,"recYds":360,"recTD":3,"pff":70,"source":"PFF / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Sudden slot/motion weapon with electric short-area quickness.","career":{"seasons":3,"gp":29,"passYds":0,"passTD":0,"int":0,"rushYds":108,"rushTD":0,"rec":114,"recYds":1639,"recTD":12},"ht":"5'10\"","wt":175,"cls":"JR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Slot / YAC WR","nflProj":"Day 3 / UDFA","nflPick":null},{"id":37,"rank":39,"name":"LJ Martin","pos":"RB","school":"BYU","gp":6,"passYds":0,"passTD":0,"int":0,"rushAtt":99,"rushYds":655,"rushTD":6,"rec":null,"recYds":46,"recTD":0,"pff":null,"source":"FOX Sports (Nov 19, 2026)","tag":"","forty":"4.38","nflTeam":"","notes":"6'2\" 220 lbs with verified 4.38 speed (6.6 YPC, 0 fumbles). Rare size/speed athletic profile.","career":{"seasons":4,"gp":39,"passYds":0,"passTD":0,"int":0,"rushYds":2953,"rushTD":27,"rec":63,"recYds":444,"recTD":3},"ht":"6'2\"","wt":220,"cls":"SR","dtRank":116,"compPct":null,"yprr":null,"fumbles":0,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Workhorse Power RB","nflProj":"Day 3 / UDFA","nflPick":null},{"id":38,"rank":40,"name":"Duce Robinson","pos":"WR","school":"Florida St.","gp":8,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":24,"recYds":438,"recTD":4,"pff":null,"source":"StatMuse / PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"6'6\" red-zone skyscraper and former 5-star athlete; unique size mismatch.","career":{"seasons":4,"gp":40,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":119,"recYds":2266,"recTD":17},"ht":"6'6\"","wt":225,"cls":"SR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Contested-Catch X WR","nflProj":"Day 2","nflPick":null},{"id":39,"rank":41,"name":"Conner Weigman","pos":"QB","school":"Houston","gp":10,"passYds":2545,"passTD":25,"int":3,"rushAtt":null,"rushYds":308,"rushTD":7,"rec":0,"recYds":0,"recTD":0,"pff":81.5,"source":"StatMuse / PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Ultra-efficient 25:3 TD:INT ratio (115.9 NFLPR) plus 308 rush yds before late-season injury.","career":{"seasons":5,"gp":39,"passYds":7951,"passTD":69,"int":21,"rushYds":1272,"rushTD":20,"rec":0,"recYds":0,"recTD":0},"ht":"6'3\"","wt":210,"cls":"RSR","dtRank":248,"compPct":65.6,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":true,"arch":"Pocket Processor QB","nflProj":"Day 2\u20133","nflPick":null},{"id":40,"rank":42,"name":"Jackson Harris","pos":"WR","school":"LSU","gp":8,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":55,"recYds":864,"recTD":9,"pff":85.6,"source":"PFF / Stat Sniper (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Top-50 Drafttek prospect; smooth vertical route-runner thriving in LSU's passing attack.","career":{"seasons":4,"gp":30,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":105,"recYds":1849,"recTD":20},"ht":"6'2\"","wt":202,"cls":"RJR","dtRank":49,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Perimeter Z WR","nflProj":"Rd 1 (#12)","nflPick":null},{"id":41,"rank":43,"name":"Amare Thomas","pos":"WR","school":"Houston","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":53,"recYds":764,"recTD":9,"pff":83.5,"source":"PFF / ESPN (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Productive target-earner for Houston (53 rec) with strong RAC efficiency.","career":{"seasons":4,"gp":40,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":235,"recYds":2837,"recTD":32},"ht":"6'0\"","wt":195,"cls":"SR","dtRank":106,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Slot / YAC WR","nflProj":"Day 2","nflPick":null},{"id":42,"rank":44,"name":"Jayden Maiava","pos":"QB","school":"USC","gp":10,"passYds":3252,"passTD":25,"int":9,"rushAtt":null,"rushYds":17,"rushTD":2,"rec":0,"recYds":0,"recTD":0,"pff":81.8,"source":"StatMuse / PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"6'4\" 230-lb prototypical frame; 3,252 pass yds and 25 TDs in Lincoln Riley's offense.","career":{"seasons":4,"gp":39,"passYds":10832,"passTD":73,"int":28,"rushYds":220,"rushTD":10,"rec":0,"recYds":0,"recTD":0},"ht":"6'4\"","wt":230,"cls":"RSR","dtRank":76,"compPct":65.1,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Big-Arm Pocket QB","nflProj":"Rd 1 (#27)","nflPick":null},{"id":43,"rank":45,"name":"Cam Cook","pos":"RB","school":"West Virginia","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":257,"rushYds":1241,"rushTD":9,"rec":14,"recYds":132,"recTD":2,"pff":75.7,"source":"PFF / WVU Athletics (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"DECLARED (Dec 2026). High-volume grinder with 257 carries, 1,241 yds, and 9 TDs at West Virginia.","career":{"seasons":4,"gp":42,"passYds":0,"passTD":0,"int":0,"rushYds":3261,"rushTD":29,"rec":62,"recYds":493,"recTD":4},"ht":"5'10\"","wt":200,"cls":"SR","dtRank":268,"compPct":null,"yprr":null,"fumbles":null,"declared":true,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Workhorse Power RB","nflProj":"Day 3 / UDFA","nflPick":null},{"id":44,"rank":46,"name":"Carlos Hernandez","pos":"WR","school":"Wake Forest","gp":11,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":73,"recYds":1116,"recTD":9,"pff":88,"source":"KSL ACC Champ / PFF (Dec 5, 2026)","tag":"","forty":"","nflTeam":"","notes":"Reliable chain-mover in Wake Forest's ACC Championship offense.","career":{"seasons":4,"gp":40,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":144,"recYds":1986,"recTD":15},"ht":"6'0\"","wt":190,"cls":"SR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Slot / YAC WR","nflProj":"Day 3 / UDFA","nflPick":null},{"id":45,"rank":47,"name":"Drake Lindsey","pos":"QB","school":"Minnesota","gp":8,"passYds":2306,"passTD":15,"int":7,"rushAtt":null,"rushYds":0,"rushTD":0,"rec":0,"recYds":0,"recTD":0,"pff":null,"source":"FOX Sports / Stat Sniper (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Developmental 6'4\" 230-lb pocket passer with strong arm talent.","career":{"seasons":3,"gp":23,"passYds":4414,"passTD":32,"int":13,"rushYds":0,"rushTD":0,"rec":0,"recYds":0,"recTD":0},"ht":"6'4\"","wt":230,"cls":"RSO","dtRank":234,"compPct":59.0,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Big-Arm Pocket QB","nflProj":"Day 3 / UDFA","nflPick":null},{"id":46,"rank":48,"name":"De'Sean Bishop","pos":"RB","school":"Tennessee","gp":12,"passYds":null,"passTD":null,"int":null,"rushAtt":248,"rushYds":1215,"rushTD":13,"rec":null,"recYds":null,"recTD":null,"pff":null,"source":"SI DFS (Nov 14, 2026)","tag":"","forty":"","nflTeam":"","notes":"Tied #10 in 2026 Heisman voting; 1,215 rush yds & 13 TDs (Drafttek #98 overall).","career":null,"ht":"5'9\"","wt":208,"cls":"RJR","dtRank":98,"compPct":null,"yprr":null,"fumbles":1,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":true,"arch":"Compact Contact RB","nflProj":"Day 2","nflPick":null},{"id":47,"rank":49,"name":"Que'Sean Brown","pos":"WR","school":"Virginia Tech","gp":9,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":66,"recYds":793,"recTD":5,"pff":78.5,"source":"PFF / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Quick-twitch slot receiver with strong separation against man coverage.","career":{"seasons":4,"gp":38,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":172,"recYds":2099,"recTD":13},"ht":"5'11\"","wt":185,"cls":"JR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Slot / YAC WR","nflProj":"Day 3 / UDFA","nflPick":null},{"id":48,"rank":50,"name":"Antwan Raymond","pos":"RB","school":"Rutgers","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":194,"rushYds":923,"rushTD":8,"rec":15,"recYds":181,"recTD":1,"pff":75.7,"source":"PFF / StatMuse (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Tough Big Ten runner with 923 yds, 8 TDs, and 0 fumbles on 194 carries.","career":{"seasons":3,"gp":32,"passYds":0,"passTD":0,"int":0,"rushYds":2508,"rushTD":27,"rec":36,"recYds":450,"recTD":3},"ht":"5'10\"","wt":205,"cls":"JR","dtRank":261,"compPct":null,"yprr":null,"fumbles":0,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Workhorse Power RB","nflProj":"Day 2\u20133","nflPick":null},{"id":49,"rank":51,"name":"Colin Dixon","pos":"WR","school":"Illinois","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":68,"recYds":910,"recTD":12,"pff":null,"source":"The Mighty Bruin (Nov 13, 2026)","tag":"","forty":"","nflTeam":"","notes":"DECLARED (Dec 2026). High-volume Big Ten receiver (68 rec) with strong hands.","career":{"seasons":4,"gp":36,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":121,"recYds":1722,"recTD":17},"ht":"6'1\"","wt":205,"cls":"SR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":true,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Perimeter Z WR","nflProj":"Day 3 / UDFA","nflPick":null},{"id":50,"rank":52,"name":"Justice Haynes","pos":"RB","school":"Georgia Tech","gp":9,"passYds":0,"passTD":0,"int":0,"rushAtt":163,"rushYds":891,"rushTD":6,"rec":15,"recYds":98,"recTD":2,"pff":82.8,"source":"StatMuse / PFF (Nov 2026)","tag":"","forty":"4.56","nflTeam":"","notes":"5.5 YPC on 163 carries (891 yds) at Georgia Tech; smooth vision and burst.","career":{"seasons":4,"gp":40,"passYds":0,"passTD":0,"int":0,"rushYds":2224,"rushTD":24,"rec":45,"recYds":245,"recTD":2},"ht":"5'10\"","wt":210,"cls":"SR","dtRank":148,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Explosive All-Purpose RB","nflProj":"Day 3 / UDFA","nflPick":null},{"id":51,"rank":53,"name":"Nyck Harbor","pos":"WR","school":"South Carolina","gp":9,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":24,"recYds":404,"recTD":3,"pff":61.2,"source":"PFF / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Track-star athletic freak (6'5\", 235 lbs); ultimate vertical height/weight/speed lottery ticket.","career":{"seasons":4,"gp":38,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":92,"recYds":1593,"recTD":13},"ht":"6'5\"","wt":235,"cls":"SR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Field Stretcher WR","nflProj":"Day 3 / UDFA","nflPick":null},{"id":52,"rank":54,"name":"Julian Sayin","pos":"QB","school":"Ohio St.","gp":7,"passYds":2007,"passTD":19,"int":4,"rushAtt":null,"rushYds":77,"rushTD":2,"rec":0,"recYds":0,"recTD":0,"pff":84.1,"source":"PFF / StatMuse (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Accurate distributor (19 TD, 4 INT) sidelined mid-season; likely returns to Ohio State for 2027.","career":{"seasons":3,"gp":25,"passYds":5701,"passTD":52,"int":12,"rushYds":-29,"rushTD":2,"rec":0,"recYds":0,"recTD":0},"ht":"6'1\"","wt":205,"cls":"RSO","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":true,"arch":"Pocket Processor QB","nflProj":"Day 2","nflPick":null},{"id":53,"rank":55,"name":"Patrick Overmyer","pos":"TE","school":"Houston","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":52,"recYds":613,"recTD":8,"pff":72.5,"source":"RotoWire / PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Red-zone producer with 52 catches, 613 yds, and 8 TDs for Houston.","career":{"seasons":3,"gp":32,"passYds":0,"passTD":0,"int":0,"rushYds":15,"rushTD":0,"rec":90,"recYds":960,"recTD":15},"ht":"6'5\"","wt":240,"cls":"RJR","dtRank":280,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"PPR Chain-Mover TE","nflProj":"Day 3 / UDFA","nflPick":null},{"id":54,"rank":56,"name":"Willie Rodriguez","pos":"TE","school":"Kentucky","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":51,"recYds":481,"recTD":3,"pff":80.2,"source":"PFF / Mizzou Athletics (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"80.2 PFF grade (8th/194 FBS TEs) with 51 catches against SEC competition.","career":{"seasons":3,"gp":32,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":78,"recYds":871,"recTD":5},"ht":"6'4\"","wt":245,"cls":"JR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Inline Balanced TE","nflProj":"Day 3","nflPick":null},{"id":55,"rank":57,"name":"Terrance Carter Jr.","pos":"TE","school":"Texas Tech","gp":8,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":27,"recYds":298,"recTD":5,"pff":75,"source":"PFF / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Prolific career pass-catcher (158 career rec, 1,866 yds, 17 TDs).","career":{"seasons":4,"gp":38,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":158,"recYds":1866,"recTD":17},"ht":"6'3\"","wt":240,"cls":"SR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Mismatch Slot TE","nflProj":"Day 3","nflPick":null},{"id":56,"rank":58,"name":"Byrum Brown","pos":"QB","school":"Auburn","gp":10,"passYds":2169,"passTD":16,"int":9,"rushAtt":null,"rushYds":310,"rushTD":9,"rec":0,"recYds":0,"recTD":0,"pff":82.9,"source":"StatMuse / PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Big-bodied 232-lb rushing QB (9 rush TDs) with intriguing Day 3 fantasy upside.","career":{"seasons":5,"gp":44,"passYds":9430,"passTD":72,"int":26,"rushYds":2250,"rushTD":31,"rec":0,"recYds":0,"recTD":0},"ht":"6'3\"","wt":232,"cls":"RSR","dtRank":389,"compPct":65.2,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Dual-Threat QB","nflProj":"Day 3 / UDFA","nflPick":null},{"id":57,"rank":59,"name":"Wayshawn Parker","pos":"RB","school":"Utah","gp":11,"passYds":0,"passTD":0,"int":0,"rushAtt":143,"rushYds":802,"rushTD":9,"rec":30,"recYds":274,"recTD":5,"pff":90.5,"source":"Big 12 Champ / VAVEL (Dec 4, 2026)","tag":"","forty":"","nflTeam":"","notes":"Top-80 Drafttek RB (5.6 YPC, 9 TDs) powering undefeated 13-0 Utah's ground attack.","career":{"seasons":3,"gp":36,"passYds":0,"passTD":0,"int":0,"rushYds":2480,"rushTD":22,"rec":53,"recYds":562,"recTD":5},"ht":"5'10\"","wt":205,"cls":"JR","dtRank":79,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":true,"inj":false,"arch":"Explosive All-Purpose RB","nflProj":"Day 2","nflPick":null},{"id":58,"rank":60,"name":"Omarion Miller","pos":"WR","school":"Arizona St.","gp":9,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":5,"rushTD":0,"rec":49,"recYds":525,"recTD":3,"pff":62,"source":"FOX Sports / PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Vertical playmaker with big-play YPR profile opposite Reed Harris.","career":{"seasons":4,"gp":36,"passYds":0,"passTD":0,"int":0,"rushYds":5,"rushTD":0,"rec":115,"recYds":1783,"recTD":13},"ht":"6'2\"","wt":205,"cls":"SR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Field Stretcher WR","nflProj":"Day 3 / UDFA","nflPick":null},{"id":59,"rank":61,"name":"Devin McCuin","pos":"WR","school":"Ohio St.","gp":9,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":30,"recYds":377,"recTD":3,"pff":68.2,"source":"FOX Sports / PFF (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"Efficient secondary receiver in Ohio State's offense.","career":{"seasons":4,"gp":41,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":182,"recYds":2073,"recTD":19},"ht":"6'0\"","wt":195,"cls":"SR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Slot / YAC WR","nflProj":"Day 3 / UDFA","nflPick":null},{"id":60,"rank":62,"name":"Sam Leavitt","pos":"QB","school":"LSU","gp":10,"passYds":3235,"passTD":21,"int":12,"rushAtt":null,"rushYds":337,"rushTD":0,"rec":0,"recYds":0,"recTD":0,"pff":null,"source":"StatMuse / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"70.4% completion rate, 3,235 pass yds + 337 rush yds at LSU; top-100 Drafttek QB.","career":{"seasons":4,"gp":32,"passYds":7449,"passTD":55,"int":21,"rushYds":820,"rushTD":8,"rec":0,"recYds":0,"recTD":0},"ht":"6'2\"","wt":205,"cls":"RJR","dtRank":100,"compPct":70.4,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Dual-Threat QB","nflProj":"Day 2","nflPick":null},{"id":61,"rank":63,"name":"Justin Bowick","pos":"WR","school":"Oklahoma St.","gp":11,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":56,"recYds":967,"recTD":10,"pff":78.6,"source":"OKState.com / PFF (Nov 22, 2026)","tag":"","forty":"","nflTeam":"","notes":"Big-framed boundary receiver catching passes from Drew Mestemaker.","career":{"seasons":5,"gp":45,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":139,"recYds":2269,"recTD":26},"ht":"6'4\"","wt":210,"cls":"SR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Contested-Catch X WR","nflProj":"Day 2","nflPick":null},{"id":62,"rank":64,"name":"Jelani Thurman","pos":"TE","school":"UNC","gp":10,"passYds":0,"passTD":0,"int":0,"rushAtt":0,"rushYds":0,"rushTD":0,"rec":50,"recYds":597,"recTD":8,"pff":82.7,"source":"PFF / FOX Sports (Nov 2026)","tag":"","forty":"","nflTeam":"","notes":"82.7 PFF grade (5th/194 FBS TEs) with 50 rec, 597 yds, 8 TDs; elite Taxi upside.","career":{"seasons":4,"gp":34,"passYds":0,"passTD":0,"int":0,"rushYds":0,"rushTD":0,"rec":65,"recYds":760,"recTD":10},"ht":"6'6\"","wt":245,"cls":"JR","dtRank":null,"compPct":null,"yprr":null,"fumbles":null,"declared":false,"heisman":false,"heismanWinner":false,"cfp":false,"inj":false,"arch":"Seam & YAC TE","nflProj":"Day 2","nflPick":null}];
+const STORAGE_KEY = 'universal_2027_draft_war_room_v2';
+
+const SCORING_PRESETS = {
+  sf_tep05: { ppr: 1.0, tePremium: 0.5, passTdPts: 4, intPts: -2 },
+  sf_tep10: { ppr: 1.0, tePremium: 1.0, passTdPts: 4, intPts: -2 },
+  sf_6pt:   { ppr: 1.0, tePremium: 0.5, passTdPts: 6, intPts: -2 },
+  '1qb_ppr': { ppr: 1.0, tePremium: 0.0, passTdPts: 4, intPts: -2 },
+  half_ppr: { ppr: 0.5, tePremium: 0.0, passTdPts: 4, intPts: -2 }
+};
+
+let state = {
+  tab: 'board',
+  statMode: '2026',
+  scoring: { ...SCORING_PRESETS.sf_tep05 },
+  posFilter: 'ALL',
+  statusFilter: 'ALL',
+  archFilter: 'ALL',
+  tagFilter: 'ALL',
+  search: '',
+  sortKey: 'rank',
+  sortDir: 'asc',
+  tierPos: 'ALL',
+  compareIds: [1, 6, 63, 64],
+  tags: {},
+  customNotes: {},
+  dossierId: null,
+  mock: {
+    active: false,
+    teams: 12,
+    format: 'SF',
+    order: 'linear',
+    rounds: 3,
+    userSlot: 1,
+    posFilter: 'ALL',
+    picks: [],
+    draftedIds: new Set()
+  }
+};
+
+let scatterChart = null;
+let tiersChart = null;
+let radarChart = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved.scoring) state.scoring = { ...state.scoring, ...saved.scoring };
+    if (saved.tags) state.tags = saved.tags;
+    if (saved.customNotes) state.customNotes = saved.customNotes;
+  } catch (e) {}
+}
+
+function saveLocal() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      scoring: state.scoring,
+      tags: state.tags,
+      customNotes: state.customNotes
+    }));
+  } catch (e) {}
+}
+
+function getSlice(p, modeOverride) {
+  const m = modeOverride || state.statMode;
+  if (m === 'career' && p.career) return p.career;
+  return p;
+}
+
+function calcMetrics(p, modeOverride) {
+  const s = getSlice(p, modeOverride);
+  const gp = Number(s.gp) || 0;
+  const py = Number(s.passYds) || 0;
+  const ptd = Number(s.passTD) || 0;
+  const ints = Number(s.int) || 0;
+  const ra = Number(s.rushAtt) || 0;
+  const ry = Number(s.rushYds) || 0;
+  const rtd = Number(s.rushTD) || 0;
+  const rec = Number(s.rec) || 0;
+  const recy = Number(s.recYds) || 0;
+  const rectd = Number(s.recTD) || 0;
+
+  const recBonus = state.scoring.ppr + (p.pos === 'TE' ? state.scoring.tePremium : 0);
+  const fpts = (py * 0.04) + (ptd * state.scoring.passTdPts) + (ints * state.scoring.intPts) +
+               ((ry + recy) * 0.1) + ((rtd + rectd) * 6) + (rec * recBonus);
+  const ppg = gp > 0 ? fpts / gp : null;
+  const totalYds = py + ry + recy;
+  const scrimYds = ry + recy;
+  const totalTD = ptd + rtd + rectd;
+  const ypg = gp > 0 ? (p.pos === 'QB' ? totalYds / gp : scrimYds / gp) : null;
+
+  let effVal = null, effLabel = '—';
+  if (p.pos === 'QB') {
+    if (ptd > 0 || ints > 0) {
+      const ratio = ints > 0 ? ptd / ints : ptd;
+      effVal = ratio;
+      effLabel = `${ratio.toFixed(1)} TD:INT` + (p.compPct ? ` • ${p.compPct}%` : '');
+    }
+  } else if (p.pos === 'RB') {
+    if (ra > 0) {
+      const ypc = ry / ra;
+      effVal = ypc;
+      effLabel = `${ypc.toFixed(2)} YPC`;
+    }
+  } else {
+    if (rec > 0) {
+      const ypr = recy / rec;
+      effVal = ypr;
+      effLabel = `${ypr.toFixed(1)} YPR` + (p.yprr ? ` • ${p.yprr} YPRR` : '');
+    }
+  }
+
+  return { gp, py, ptd, ints, ra, ry, rtd, rec, recy, rectd, fpts, ppg, totalYds, scrimYds, totalTD, ypg, effVal, effLabel };
+}
+
+function percentile(arr, val) {
+  if (val === null || val === undefined || isNaN(val) || !arr.length) return null;
+  const sorted = [...arr].sort((a, b) => a - b);
+  let below = 0, equal = 0;
+  for (const x of sorted) {
+    if (x < val) below++;
+    else if (x === val) equal++;
+  }
+  return Math.round(((below + 0.5 * equal) / sorted.length) * 100);
+}
+
+let ENRICHED = [];
+
+function recomputeAll() {
+  const byPos = { QB: [], RB: [], WR: [], TE: [] };
+  const rawList = BASE_PROSPECTS.map(p => {
+    const m = calcMetrics(p);
+    return { ...p, ...m, userTag: state.tags[p.id] || '', userNote: state.customNotes[p.id] || '' };
+  });
+  for (const p of rawList) byPos[p.pos].push(p);
+
+  const posDist = {};
+  for (const pos of ['QB', 'RB', 'WR', 'TE']) {
+    const arr = byPos[pos];
+    posDist[pos] = {
+      ppg: arr.map(x => x.ppg).filter(v => v !== null),
+      ypg: arr.map(x => x.ypg).filter(v => v !== null),
+      eff: arr.map(x => x.effVal).filter(v => v !== null),
+      td:  arr.map(x => x.gp > 0 ? x.totalTD / x.gp : null).filter(v => v !== null),
+    };
+  }
+
+  ENRICHED = rawList.map(p => {
+    const d = posDist[p.pos];
+    const ppgPct = percentile(d.ppg, p.ppg) ?? 50;
+    const ypgPct = percentile(d.ypg, p.ypg) ?? 50;
+    const effPct = percentile(d.eff, p.effVal) ?? 50;
+    const tdRate = p.gp > 0 ? p.totalTD / p.gp : null;
+    const tdPct  = percentile(d.td, tdRate) ?? 50;
+
+    // Draft capital score (0-100): blends consensus rank + Drafttek O/A if available
+    const consScore = Math.max(10, 100 - (p.rank - 1) * 1.35);
+    const dtScore = p.dtRank ? Math.max(15, 100 - Math.min(p.dtRank, 300) * 0.28) : consScore;
+    const capScore = Math.round(consScore * 0.6 + dtScore * 0.4);
+
+    // PFF normalized (55 -> 20, 95 -> 100)
+    const pffNorm = p.pff ? Math.max(10, Math.min(100, Math.round((p.pff - 50) * 2.15))) : null;
+
+    let analyticsScore;
+    if (pffNorm !== null) {
+      analyticsScore = Math.round(capScore * 0.35 + ppgPct * 0.30 + effPct * 0.20 + pffNorm * 0.15);
+    } else {
+      analyticsScore = Math.round(capScore * 0.42 + ppgPct * 0.34 + effPct * 0.24);
+    }
+
+    let tier = 4;
+    if (analyticsScore >= 82 || p.rank <= 8) tier = 1;
+    else if (analyticsScore >= 68 || p.rank <= 22) tier = 2;
+    else if (analyticsScore >= 52 || p.rank <= 42) tier = 3;
+
+    return { ...p, ppgPct, ypgPct, effPct, tdPct, capScore, pffNorm, analyticsScore, tier };
+  });
+}
+
+function getFiltered() {
+  return ENRICHED.filter(p => {
+    if (state.posFilter !== 'ALL' && p.pos !== state.posFilter) return false;
+    if (state.statusFilter === 'DECLARED' && !p.declared) return false;
+    if (state.statusFilter === 'HEISMAN' && !p.heisman) return false;
+    if (state.statusFilter === 'CFP' && !p.cfp) return false;
+    if (state.statusFilter === 'INJ' && !p.inj) return false;
+    if (state.statusFilter === 'PFF' && p.pff === null) return false;
+    if (state.archFilter !== 'ALL' && p.arch !== state.archFilter) return false;
+    if (state.tagFilter !== 'ALL' && p.userTag !== state.tagFilter) return false;
+    if (state.search) {
+      const q = state.search.toLowerCase();
+      const hay = `${p.name} ${p.school} ${p.pos} ${p.arch} ${p.notes}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    const k = state.sortKey;
+    const va = a[k], vb = b[k];
+    if (va === null || va === undefined) return 1;
+    if (vb === null || vb === undefined) return -1;
+    if (typeof va === 'string') return state.sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+    return state.sortDir === 'asc' ? va - vb : vb - va;
+  });
+}
+
+function formatProd(p) {
+  if (p.gp === 0) return '<span class="text-slate-500">No 2026 box score</span>';
+  if (p.pos === 'QB') {
+    return `<span class="text-white font-mono">${p.py.toLocaleString()}</span> yds • <span class="text-emerald-300 font-mono">${p.ptd}</span>/<span class="text-rose-300 font-mono">${p.ints}</span>` +
+           (p.ry > 50 ? ` <span class="text-slate-400">(+${p.ry} ru / ${p.rtd} TD)</span>` : '');
+  }
+  if (p.pos === 'RB') {
+    return `<span class="text-white font-mono">${p.ry.toLocaleString()}</span> ru yds • <span class="text-emerald-300 font-mono">${p.rtd}</span> TD` +
+           (p.rec > 0 ? ` <span class="text-slate-400">(${p.rec} rec)</span>` : '');
+  }
+  return `<span class="text-white font-mono">${p.rec}</span> rec • <span class="text-sky-300 font-mono">${p.recy.toLocaleString()}</span> yds • <span class="text-emerald-300 font-mono">${p.rectd}</span> TD`;
+}
+
+function badgesHtml(p) {
+  const b = [];
+  if (p.heismanWinner) b.push('<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-400 text-obsidian border border-amber-300">🏆 HEISMAN WINNER</span>');
+  else if (p.heisman) b.push('<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">HEISMAN FINALIST</span>');
+  if (p.declared) b.push('<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">DECLARED</span>');
+  if (p.cfp) b.push('<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">CFP</span>');
+  if (p.inj) b.push('<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-rose-500/20 text-rose-300 border border-rose-500/30">INJ</span>');
+  return b.join(' ');
+}
+
+function scoreColor(sc) {
+  if (sc >= 85) return 'text-emerald-300 bg-emerald-500/15 border-emerald-500/35';
+  if (sc >= 72) return 'text-sky-300 bg-sky-500/15 border-sky-500/35';
+  if (sc >= 58) return 'text-amber-300 bg-amber-500/15 border-amber-500/35';
+  return 'text-slate-300 bg-slate-700/30 border-slate-600/40';
+}
+
+function tagBtnHtml(p) {
+  const t = p.userTag;
+  const map = {
+    TARGET: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+    SLEEPER: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+    WATCH: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+    FADE: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+    '': 'bg-obsidian text-slate-500 border-line hover:text-slate-200'
+  };
+  return `<button data-tag-id="${p.id}" class="cycle-tag whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-mono font-semibold transition ${map[t] || map['']}">${t || '+ TAG'}</button>`;
+}
+
+function renderKPIs(filtered) {
+  const declaredCnt = filtered.filter(x => x.declared).length;
+  const heismanCnt = filtered.filter(x => x.heisman).length;
+  const pffVals = filtered.map(x => x.pff).filter(v => v !== null);
+  const avgPff = pffVals.length ? (pffVals.reduce((a, b) => a + b, 0) / pffVals.length).toFixed(1) : '—';
+  const topScore = [...filtered].sort((a, b) => b.analyticsScore - a.analyticsScore)[0];
+
+  const cards = [
+    { label: 'Filtered Pool', val: filtered.length, sub: `of ${ENRICHED.length} total prospects`, color: 'text-white' },
+    { label: 'Official Declarations', val: declaredCnt, sub: 'NFL.com Tracker (Dec 12)', color: 'text-emerald-300' },
+    { label: 'Heisman Finalists', val: heismanCnt, sub: 'Winner: Jeremiah Smith (2,341 pts)', color: 'text-amber-300' },
+    { label: 'Avg PFF Grade', val: avgPff, sub: `${pffVals.length} graded in view`, color: 'text-sky-300' },
+    { label: 'Top Composite Score', val: topScore ? topScore.analyticsScore : '—', sub: topScore ? `${topScore.name} (${topScore.pos})` : 'No matches', color: 'text-indigo-300' }
+  ];
+
+  document.getElementById('kpi-strip').innerHTML = cards.map(c => `
+    <div class="glass-card rounded-xl px-4 py-3">
+      <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">${c.label}</div>
+      <div class="text-xl font-bold font-mono mt-0.5 ${c.color}">${c.val}</div>
+      <div class="text-[11px] text-slate-400 truncate mt-0.5">${c.sub}</div>
+    </div>
+  `).join('');
+}
+
+function renderBoard() {
+  const list = getFiltered();
+  renderKPIs(list);
+
+  const tbody = document.getElementById('board-tbody');
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-10 text-center text-slate-400">No prospects match the active filters.</td></tr>`;
+  } else {
+    tbody.innerHTML = list.map(p => `
+      <tr data-open-id="${p.id}" class="row-hover cursor-pointer transition">
+        <td class="px-3 py-2.5 font-mono text-slate-400 font-semibold">#${p.rank}</td>
+        <td class="px-3 py-2.5">
+          <span class="inline-flex items-center justify-center w-9 py-0.5 rounded-md border font-mono font-bold text-xs ${scoreColor(p.analyticsScore)}">${p.analyticsScore}</span>
+        </td>
+        <td class="px-3 py-2.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-semibold text-white">${p.name}</span>
+            ${badgesHtml(p)}
+          </div>
+          <div class="text-[11px] text-slate-400">${p.school} • <span class="text-slate-300">${p.arch}</span></div>
+        </td>
+        <td class="px-2 py-2.5"><span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold pos-${p.pos}">${p.pos}</span></td>
+        <td class="px-2 py-2.5 hidden md:table-cell font-mono text-[11px] text-slate-300">${p.ht ? `${p.ht} / ${p.wt}` : '—'} <span class="text-slate-500">${p.cls || ''}</span></td>
+        <td class="px-3 py-2.5 text-[11px]">${formatProd(p)}</td>
+        <td class="px-3 py-2.5 font-mono text-[11px] text-sky-200">${p.effLabel}</td>
+        <td class="px-2.5 py-2.5 text-right font-mono font-semibold ${p.pff >= 85 ? 'text-emerald-300' : p.pff >= 75 ? 'text-sky-300' : 'text-slate-300'}">${p.pff ? p.pff.toFixed(1) : '—'}</td>
+        <td class="px-2.5 py-2.5 text-right font-mono font-bold text-white">${p.ppg !== null ? p.ppg.toFixed(1) : '—'}</td>
+        <td class="px-2.5 py-2.5 hidden lg:table-cell text-[11px] text-slate-300 font-mono">${p.nflProj}${p.dtRank ? ` <span class="text-slate-500">(DT #${p.dtRank})</span>` : ''}</td>
+        <td class="px-3 py-2.5 text-right" onclick="event.stopPropagation()">${tagBtnHtml(p)}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('board-footer').innerHTML = `
+    <span>Showing ${list.length} of ${ENRICHED.length} prospects (${state.statMode === '2026' ? '2026 Regular Season Final' : 'College Career Totals'})</span>
+    <span>Scoring: ${state.scoring.ppr} PPR • +${state.scoring.tePremium} TEP • ${state.scoring.passTdPts}pt PaTD • Click any row for Dossier</span>
+  `;
+}
+
+function openDossier(id) {
+  const p = ENRICHED.find(x => x.id === id);
+  if (!p) return;
+  state.dossierId = id;
+  const s26 = calcMetrics(p, '2026');
+  const scar = p.career ? calcMetrics(p, 'career') : null;
+
+  document.getElementById('dossier-header').innerHTML = `
+    <div class="flex items-center gap-2 mb-1">
+      <span class="px-2 py-0.5 rounded text-xs font-mono font-bold pos-${p.pos}">${p.pos}</span>
+      <span class="text-xs font-mono text-slate-400">Consensus #${p.rank} • Tier ${p.tier}</span>
+      ${badgesHtml(p)}
+    </div>
+    <h2 class="text-xl font-bold text-white">${p.name}</h2>
+    <p class="text-xs text-slate-300 mt-0.5">${p.school} • ${p.ht ? `${p.ht}, ${p.wt} lbs` : 'Measurables TBD'} ${p.cls ? `• ${p.cls}` : ''} • <span class="text-sky-300 font-semibold">${p.arch}</span></p>
+  `;
+
+  document.getElementById('dossier-kpis').innerHTML = [
+    { l: 'Analytics Score', v: `${p.analyticsScore}/100`, c: 'text-emerald-300' },
+    { l: 'Fantasy PPG', v: p.ppg !== null ? p.ppg.toFixed(1) : '—', c: 'text-white' },
+    { l: 'PFF Grade', v: p.pff ? p.pff.toFixed(1) : '—', c: 'text-sky-300' },
+    { l: 'NFL Draft Proj', v: p.nflProj, c: 'text-amber-300' }
+  ].map(k => `
+    <div class="rounded-lg bg-obsidian border border-line p-2.5">
+      <div class="text-[10px] font-mono uppercase text-slate-400">${k.l}</div>
+      <div class="text-sm font-bold font-mono mt-0.5 ${k.c}">${k.v}</div>
+    </div>
+  `).join('');
+
+  const bars = [
+    { label: 'Draft Capital / Pedigree', val: p.capScore, color: 'bg-indigo-400' },
+    { label: 'Fantasy PPG (%ile in Pos)', val: p.ppgPct, color: 'bg-sky-400' },
+    { label: 'Efficiency (%ile in Pos)', val: p.effPct, color: 'bg-emerald-400' },
+    { label: 'Volume YPG (%ile in Pos)', val: p.ypgPct, color: 'bg-cyan-400' },
+    { label: 'TD Production (%ile in Pos)', val: p.tdPct, color: 'bg-amber-400' }
+  ];
+  document.getElementById('dossier-percentiles').innerHTML = `
+    <div class="text-xs font-mono uppercase text-slate-400 font-bold mb-1">Positional Percentile Profile (vs. 2027 ${p.pos} Class)</div>
+    ${bars.map(b => `
+      <div class="space-y-1">
+        <div class="flex justify-between text-[11px]">
+          <span class="text-slate-300">${b.label}</span>
+          <span class="font-mono font-bold text-white">${b.val}th</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-obsidian overflow-hidden">
+          <div class="h-full rounded-full ${b.color}" style="width:${b.val}%"></div>
+        </div>
+      </div>
+    `).join('')}
+  `;
+
+  document.getElementById('dossier-stats').innerHTML = `
+    <div class="glass-card rounded-xl p-3.5 space-y-1.5 text-xs">
+      <div class="font-mono text-[10px] uppercase text-sky-300 font-bold">2026 Season (${s26.gp} GP)</div>
+      ${p.pos === 'QB' ? `
+        <div class="flex justify-between"><span class="text-slate-400">Passing</span><span class="font-mono text-white">${s26.py.toLocaleString()} yds, ${s26.ptd} TD, ${s26.ints} INT</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Completion %</span><span class="font-mono text-white">${p.compPct ? p.compPct + '%' : '—'}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Rushing</span><span class="font-mono text-white">${s26.ry} yds, ${s26.rtd} TD</span></div>
+      ` : p.pos === 'RB' ? `
+        <div class="flex justify-between"><span class="text-slate-400">Rushing</span><span class="font-mono text-white">${s26.ra} att, ${s26.ry.toLocaleString()} yds, ${s26.rtd} TD</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Yards / Carry</span><span class="font-mono text-emerald-300">${s26.effLabel}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Receiving</span><span class="font-mono text-white">${s26.rec} rec, ${s26.recy} yds, ${s26.rectd} TD</span></div>
+      ` : `
+        <div class="flex justify-between"><span class="text-slate-400">Receiving</span><span class="font-mono text-white">${s26.rec} rec, ${s26.recy.toLocaleString()} yds, ${s26.rectd} TD</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Efficiency</span><span class="font-mono text-sky-300">${s26.effLabel}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Rec YPG</span><span class="font-mono text-white">${s26.ypg !== null ? s26.ypg.toFixed(1) : '—'}</span></div>
+      `}
+      <div class="flex justify-between pt-1 border-t border-line"><span class="text-slate-400">2026 F-PPG</span><span class="font-mono font-bold text-emerald-300">${s26.ppg !== null ? s26.ppg.toFixed(1) : '—'}</span></div>
+    </div>
+
+    <div class="glass-card rounded-xl p-3.5 space-y-1.5 text-xs">
+      <div class="font-mono text-[10px] uppercase text-indigo-300 font-bold">College Career ${p.career ? `(${p.career.seasons} Yrs, ${p.career.gp} GP)` : ''}</div>
+      ${scar ? (p.pos === 'QB' ? `
+        <div class="flex justify-between"><span class="text-slate-400">Passing</span><span class="font-mono text-white">${scar.py.toLocaleString()} yds, ${scar.ptd} TD, ${scar.ints} INT</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Rushing</span><span class="font-mono text-white">${scar.ry} yds, ${scar.rtd} TD</span></div>
+        <div class="flex justify-between pt-1 border-t border-line"><span class="text-slate-400">Career F-PPG</span><span class="font-mono font-bold text-indigo-300">${scar.ppg !== null ? scar.ppg.toFixed(1) : '—'}</span></div>
+      ` : `
+        <div class="flex justify-between"><span class="text-slate-400">Rushing</span><span class="font-mono text-white">${scar.ry.toLocaleString()} yds, ${scar.rtd} TD</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Receiving</span><span class="font-mono text-white">${scar.rec} rec, ${scar.recy.toLocaleString()} yds, ${scar.rectd} TD</span></div>
+        <div class="flex justify-between pt-1 border-t border-line"><span class="text-slate-400">Career F-PPG</span><span class="font-mono font-bold text-indigo-300">${scar.ppg !== null ? scar.ppg.toFixed(1) : '—'}</span></div>
+      `) : '<div class="text-slate-500 py-4">Career split not yet logged in base table.</div>'}
+    </div>
+  `;
+
+  document.getElementById('dossier-scouting').innerHTML = `
+    <div class="text-xs font-mono uppercase text-slate-400 font-bold">Scouting Context & Personal Notes</div>
+    <p class="text-xs text-slate-200 leading-relaxed">${p.notes}</p>
+    <div class="text-[11px] text-slate-500 font-mono">Source: ${p.source}${p.dtRank ? ` • Drafttek Big Board #${p.dtRank}` : ''}</div>
+    <div class="pt-2 border-t border-line space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          ${['TARGET', 'SLEEPER', 'WATCH', 'FADE', ''].map(t => `
+            <button data-set-tag="${t}" class="dossier-tag-btn px-2 py-1 rounded border text-[10px] font-mono font-bold ${p.userTag === t ? 'bg-sky-500 text-obsidian border-sky-400' : 'bg-obsidian text-slate-400 border-line hover:text-white'}">${t || 'CLEAR'}</button>
+          `).join('')}
+        </div>
+        <button id="btn-dossier-compare" class="px-3 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-semibold">Compare Player</button>
+      </div>
+      <textarea id="dossier-note-input" rows="2" placeholder="Add your own scouting note (saved locally)..." class="w-full bg-obsidian border border-line rounded-lg p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400">${p.userNote}</textarea>
+      <button id="btn-save-note" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-obsidian font-bold text-xs">Save Note</button>
+    </div>
+  `;
+
+  document.querySelectorAll('.dossier-tag-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.setTag;
+      if (val) state.tags[p.id] = val;
+      else delete state.tags[p.id];
+      saveLocal();
+      recomputeAll();
+      renderBoard();
+      openDossier(p.id);
+      showToast(val ? `Tagged ${p.name} as ${val}` : `Cleared tag on ${p.name}`);
+    });
+  });
+
+  document.getElementById('btn-save-note').addEventListener('click', () => {
+    state.customNotes[p.id] = document.getElementById('dossier-note-input').value.trim();
+    saveLocal();
+    recomputeAll();
+    showToast(`Saved note for ${p.name}`);
+  });
+
+  document.getElementById('btn-dossier-compare').addEventListener('click', () => {
+    if (!state.compareIds.includes(p.id)) {
+      state.compareIds = [p.id, ...state.compareIds.slice(0, 3)];
+    }
+    closeDossier();
+    switchTab('compare');
+    showToast(`Loaded ${p.name} into Comparator`);
+  });
+
+  document.getElementById('dossier-backdrop').classList.remove('hidden');
+}
+
+function closeDossier() {
+  document.getElementById('dossier-backdrop').classList.add('hidden');
+  state.dossierId = null;
+}
+
+function renderAnalytics() {
+  const xKey = document.getElementById('scatter-x').value;
+  const yKey = document.getElementById('scatter-y').value;
+  const posF = document.getElementById('scatter-pos').value;
+
+  const posColors = { QB: '#f43f5e', RB: '#10b981', WR: '#38bdf8', TE: '#f59e0b' };
+  const datasets = ['QB', 'RB', 'WR', 'TE']
+    .filter(pos => posF === 'ALL' || pos === posF)
+    .map(pos => ({
+      label: pos,
+      backgroundColor: posColors[pos] + 'cc',
+      borderColor: posColors[pos],
+      pointRadius: 6,
+      pointHoverRadius: 9,
+      data: ENRICHED.filter(p => p.pos === pos && p[xKey] !== null && p[yKey] !== null)
+        .map(p => ({ x: p[xKey], y: p[yKey], player: p }))
+    }));
+
+  if (scatterChart) scatterChart.destroy();
+  scatterChart = new Chart(document.getElementById('chart-scatter'), {
+    type: 'scatter',
+    data: { datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (evt, elems) => {
+        if (elems.length) {
+          const ds = datasets[elems[0].datasetIndex];
+          const pt = ds.data[elems[0].index];
+          if (pt && pt.player) openDossier(pt.player.id);
+        }
+      },
+      plugins: {
+        legend: { labels: { color: '#cbd5e1', font: { family: 'monospace', size: 11 } } },
+        tooltip: {
+          backgroundColor: '#0f172a',
+          borderColor: '#334155',
+          borderWidth: 1,
+          callbacks: {
+            label: ctx => {
+              const p = ctx.raw.player;
+              return `${p.name} (${p.pos}, ${p.school}) | ${xKey}: ${Number(ctx.raw.x).toFixed(1)}, ${yKey}: ${Number(ctx.raw.y).toFixed(1)}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          reverse: xKey === 'rank',
+          grid: { color: '#1e2c48' },
+          ticks: { color: '#94a3b8', font: { size: 10 } },
+          title: { display: true, text: xKey.toUpperCase(), color: '#94a3b8', font: { size: 10 } }
+        },
+        y: {
+          grid: { color: '#1e2c48' },
+          ticks: { color: '#94a3b8', font: { size: 10 } },
+          title: { display: true, text: yKey.toUpperCase(), color: '#94a3b8', font: { size: 10 } }
+        }
+      }
+    }
+  });
+
+  // Stacked Tier Bar Chart
+  const positions = ['QB', 'RB', 'WR', 'TE'];
+  const tierColors = ['#34d399', '#38bdf8', '#f59e0b', '#64748b'];
+  const tierLabels = ['Tier 1 (Rd 1)', 'Tier 2 (Day 2)', 'Tier 3 (Upside)', 'Tier 4 (Depth)'];
+  const barDatasets = [1, 2, 3, 4].map((t, i) => ({
+    label: tierLabels[i],
+    backgroundColor: tierColors[i],
+    data: positions.map(pos => ENRICHED.filter(p => p.pos === pos && p.tier === t).length)
+  }));
+
+  if (tiersChart) tiersChart.destroy();
+  tiersChart = new Chart(document.getElementById('chart-tiers'), {
+    type: 'bar',
+    data: { labels: positions, datasets: barDatasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 10 } } } },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { color: '#e2e8f0', font: { weight: 'bold' } } },
+        y: { stacked: true, grid: { color: '#1e2c48' }, ticks: { color: '#94a3b8', stepSize: 4 } }
+      }
+    }
+  });
+
+  // Efficiency Leaderboards
+  const boards = [
+    { title: 'Top QBs (Fantasy PPG)', pos: 'QB', sort: (a, b) => (b.ppg || 0) - (a.ppg || 0), metric: p => `${p.ppg ? p.ppg.toFixed(1) : '—'} PPG • ${p.effLabel.split('•')[0]}` },
+    { title: 'Most Explosive RBs (YPC)', pos: 'RB', sort: (a, b) => (b.effVal || 0) - (a.effVal || 0), metric: p => `${p.effLabel} • ${p.ry} yds` },
+    { title: 'Top WRs (Fantasy PPG)', pos: 'WR', sort: (a, b) => (b.ppg || 0) - (a.ppg || 0), metric: p => `${p.ppg ? p.ppg.toFixed(1) : '—'} PPG • ${p.effLabel.split('•')[0]}` },
+    { title: 'Top TEs (+TEP PPG)', pos: 'TE', sort: (a, b) => (b.ppg || 0) - (a.ppg || 0), metric: p => `${p.ppg ? p.ppg.toFixed(1) : '—'} PPG • ${p.rec} rec` }
+  ];
+
+  document.getElementById('leaderboards-grid').innerHTML = boards.map(b => {
+    const top5 = ENRICHED.filter(p => p.pos === b.pos && p.gp >= 4).sort(b.sort).slice(0, 5);
+    return `
+      <div class="glass-card rounded-xl p-4 space-y-2.5">
+        <div class="text-xs font-mono uppercase font-bold text-slate-300">${b.title}</div>
+        <div class="space-y-1.5">
+          ${top5.map((p, i) => `
+            <div data-open-id="${p.id}" class="open-dossier-card cursor-pointer flex items-center justify-between p-2 rounded-lg bg-obsidian hover:bg-panelAlt border border-line/70 transition">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-white truncate"><span class="text-slate-500 font-mono mr-1">${i+1}.</span>${p.name}</div>
+                <div class="text-[10px] text-slate-400">${p.school} • Score ${p.analyticsScore}</div>
+              </div>
+              <div class="text-[11px] font-mono text-sky-300 shrink-0 ml-2">${b.metric(p)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderCompare() {
+  const selContainer = document.getElementById('compare-selectors');
+  const sortedOpts = [...ENRICHED].sort((a, b) => a.rank - b.rank);
+  selContainer.innerHTML = [0, 1, 2, 3].map(idx => `
+    <select data-cidx="${idx}" class="compare-select bg-obsidian border border-line rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+      ${sortedOpts.map(p => `<option value="${p.id}" ${state.compareIds[idx] === p.id ? 'selected' : ''}>#${p.rank} ${p.name} (${p.pos} • ${p.school})</option>`).join('')}
+    </select>
+  `).join('');
+
+  document.querySelectorAll('.compare-select').forEach(sel => {
+    sel.addEventListener('change', () => {
+      state.compareIds[Number(sel.dataset.cidx)] = Number(sel.value);
+      renderCompare();
+    });
+  });
+
+  const chosen = state.compareIds.map(id => ENRICHED.find(x => x.id === id)).filter(Boolean);
+  const colors = ['#38bdf8', '#f43f5e', '#10b981', '#f59e0b'];
+
+  if (radarChart) radarChart.destroy();
+  radarChart = new Chart(document.getElementById('chart-radar'), {
+    type: 'radar',
+    data: {
+      labels: ['Draft Capital', 'Fantasy PPG', 'Efficiency', 'Volume YPG', 'TD Rate'],
+      datasets: chosen.map((p, i) => ({
+        label: p.name,
+        data: [p.capScore, p.ppgPct, p.effPct, p.ypgPct, p.tdPct],
+        borderColor: colors[i],
+        backgroundColor: colors[i] + '26',
+        borderWidth: 2,
+        pointRadius: 3
+      }))
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0', font: { size: 11 } } } },
+      scales: {
+        r: {
+          min: 0, max: 100,
+          grid: { color: '#1e2c48' },
+          angleLines: { color: '#1e2c48' },
+          pointLabels: { color: '#cbd5e1', font: { size: 10 } },
+          ticks: { display: false }
+        }
+      }
+    }
+  });
+
+  const rows = [
+    { label: 'Position / School', fn: p => `<span class="pos-${p.pos} px-1.5 py-0.5 rounded font-mono text-[10px]">${p.pos}</span> ${p.school}` },
+    { label: 'Archetype', fn: p => p.arch },
+    { label: 'Size / Class', fn: p => p.ht ? `${p.ht} / ${p.wt} (${p.cls || '—'})` : '—' },
+    { label: 'Composite Score', fn: p => p.analyticsScore, num: p => p.analyticsScore, hi: true },
+    { label: 'Consensus Rank', fn: p => `#${p.rank}`, num: p => -p.rank, hi: true },
+    { label: 'Fantasy PPG', fn: p => p.ppg !== null ? p.ppg.toFixed(1) : '—', num: p => p.ppg, hi: true },
+    { label: 'Total Yards', fn: p => p.totalYds.toLocaleString(), num: p => p.totalYds, hi: true },
+    { label: 'Total TDs', fn: p => p.totalTD, num: p => p.totalTD, hi: true },
+    { label: 'Efficiency', fn: p => p.effLabel, num: p => p.effPct, hi: true },
+    { label: 'PFF Grade', fn: p => p.pff ? p.pff.toFixed(1) : '—', num: p => p.pff, hi: true },
+    { label: 'NFL Draft Proj', fn: p => p.nflProj }
+  ];
+
+  document.getElementById('compare-table').innerHTML = `
+    <thead>
+      <tr class="border-b border-line bg-panelAlt/80">
+        <th class="px-3 py-3 text-[11px] font-mono uppercase text-slate-400">Metric</th>
+        ${chosen.map((p, i) => `<th class="px-3 py-3 text-xs font-bold" style="color:${colors[i]}">${p.name}</th>`).join('')}
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-line/60">
+      ${rows.map(r => {
+        const nums = r.num ? chosen.map(r.num).filter(v => v !== null && v !== undefined) : [];
+        const best = nums.length ? Math.max(...nums) : null;
+        return `
+          <tr>
+            <td class="px-3 py-2.5 font-mono text-[11px] text-slate-400">${r.label}</td>
+            ${chosen.map(p => {
+              const isBest = r.hi && r.num && r.num(p) !== null && r.num(p) === best;
+              return `<td class="px-3 py-2.5 font-mono ${isBest ? 'text-emerald-300 font-bold bg-emerald-500/5' : 'text-slate-200'}">${r.fn(p)}</td>`;
+            }).join('')}
+          </tr>
+        `;
+      }).join('')}
+    </tbody>
+  `;
+}
+
+function renderTiers() {
+  const pool = ENRICHED.filter(p => state.tierPos === 'ALL' || p.pos === state.tierPos);
+  const defs = [
+    { t: 1, title: 'Tier 1 — Franchise Cornerstones & Round 1 Locks', border: 'border-emerald-500/40', accent: 'text-emerald-300' },
+    { t: 2, title: 'Tier 2 — High-Floor Starters & Day 2 Targets', border: 'border-sky-500/40', accent: 'text-sky-300' },
+    { t: 3, title: 'Tier 3 — Upside Swings & Role Specialists', border: 'border-amber-500/40', accent: 'text-amber-300' },
+    { t: 4, title: 'Tier 4 — Developmental Depth & Taxi Stashes', border: 'border-slate-600/40', accent: 'text-slate-300' }
+  ];
+
+  document.getElementById('tiers-container').innerHTML = defs.map(d => {
+    const items = pool.filter(p => p.tier === d.t).sort((a, b) => b.analyticsScore - a.analyticsScore);
+    return `
+      <div class="glass-card rounded-xl p-4 border-l-4 ${d.border} space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-mono uppercase font-bold ${d.accent}">${d.title}</h3>
+          <span class="text-[11px] font-mono text-slate-400">${items.length} prospects</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          ${items.map(p => `
+            <div data-open-id="${p.id}" class="open-dossier-card cursor-pointer p-3 rounded-lg bg-obsidian hover:bg-panelAlt border border-line transition space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold pos-${p.pos}">${p.pos}</span>
+                <span class="text-xs font-mono font-bold text-white">Score ${p.analyticsScore}</span>
+              </div>
+              <div class="font-semibold text-xs text-white truncate">${p.name}</div>
+              <div class="text-[10px] text-slate-400 truncate">${p.school} • ${p.arch}</div>
+              <div class="flex items-center justify-between pt-1 text-[10px] font-mono text-sky-300">
+                <span>${p.effLabel.split('•')[0]}</span>
+                <span class="text-slate-400">${p.ppg !== null ? p.ppg.toFixed(1) + ' PPG' : '—'}</span>
+              </div>
+            </div>
+          `).join('') || '<div class="text-xs text-slate-500">No prospects in this tier for current filter.</div>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// UNIVERSAL MOCK DRAFT SIMULATOR
+function syncMockSlots() {
+  const n = Number(document.getElementById('mock-teams').value);
+  const sel = document.getElementById('mock-slot');
+  const prev = Number(sel.value) || 1;
+  sel.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i+1}" ${prev === i+1 ? 'selected' : ''}>Pick #${i+1}</option>`).join('') +
+    `<option value="0" ${prev === 0 ? 'selected' : ''}>Watch AI Only</option>`;
+}
+
+function startMock() {
+  state.mock.teams = Number(document.getElementById('mock-teams').value);
+  state.mock.format = document.getElementById('mock-format').value;
+  state.mock.order = document.getElementById('mock-order').value;
+  state.mock.rounds = Number(document.getElementById('mock-rounds').value);
+  state.mock.userSlot = Number(document.getElementById('mock-slot').value);
+  state.mock.picks = [];
+  state.mock.draftedIds = new Set();
+  state.mock.active = true;
+  renderMock();
+  showToast('Started new universal mock draft');
+}
+
+function getCurrentPickMeta() {
+  const idx = state.mock.picks.length;
+  const total = state.mock.teams * state.mock.rounds;
+  if (idx >= total) return null;
+  const rd = Math.floor(idx / state.mock.teams) + 1;
+  const pickInRd = (idx % state.mock.teams) + 1;
+  const teamSlot = (state.mock.order === 'snake' && rd % 2 === 0) ? (state.mock.teams - pickInRd + 1) : pickInRd;
+  return { overall: idx + 1, rd, pickInRd, label: `${rd}.${String(pickInRd).padStart(2, '0')}`, teamSlot };
+}
+
+function aiPickOne() {
+  const meta = getCurrentPickMeta();
+  if (!meta) return false;
+  const avail = ENRICHED.filter(p => !state.mock.draftedIds.has(p.id)).map(p => {
+    let val = (100 - p.rank) * 1.15 + p.analyticsScore * 0.45;
+    if (state.mock.format === 'SF' && p.pos === 'QB' && p.rank <= 25) val += 14;
+    if (state.mock.format === '1QB' && p.pos === 'QB') val -= 16;
+    if (state.scoring.tePremium >= 0.5 && p.pos === 'TE' && p.rank <= 25) val += 5;
+    val += (Math.random() - 0.5) * 10;
+    return { p, val };
+  }).sort((a, b) => b.val - a.val);
+
+  if (!avail.length) return false;
+  const pick = avail[0].p;
+  state.mock.draftedIds.add(pick.id);
+  state.mock.picks.push({ ...meta, player: pick, isUser: meta.teamSlot === state.mock.userSlot });
+  return true;
+}
+
+function userDraftPlayer(id) {
+  const meta = getCurrentPickMeta();
+  if (!meta || meta.teamSlot !== state.mock.userSlot) return;
+  const p = ENRICHED.find(x => x.id === id);
+  if (!p || state.mock.draftedIds.has(id)) return;
+  state.mock.draftedIds.add(id);
+  state.mock.picks.push({ ...meta, player: p, isUser: true });
+  // Auto-advance AI until next user pick
+  while (true) {
+    const next = getCurrentPickMeta();
+    if (!next || next.teamSlot === state.mock.userSlot) break;
+    aiPickOne();
+  }
+  renderMock();
+}
+
+function renderMock() {
+  if (!state.mock.active) {
+    state.mock.active = true;
+  }
+  const meta = getCurrentPickMeta();
+  const isUserClock = meta && meta.teamSlot === state.mock.userSlot;
+  const badge = document.getElementById('mock-clock-badge');
+  if (!meta) {
+    badge.textContent = 'Draft Complete';
+    badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+  } else if (isUserClock) {
+    badge.textContent = `YOUR PICK: ${meta.label}`;
+    badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500 text-obsidian font-bold';
+  } else {
+    badge.textContent = `Pick ${meta.label} (Team ${meta.teamSlot})`;
+    badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30';
+  }
+
+  const avail = ENRICHED.filter(p => !state.mock.draftedIds.has(p.id) && (state.mock.posFilter === 'ALL' || p.pos === state.mock.posFilter))
+    .sort((a, b) => a.rank - b.rank).slice(0, 30);
+
+  document.getElementById('mock-available-list').innerHTML = avail.map(p => `
+    <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-obsidian border border-line/80">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold pos-${p.pos}">${p.pos}</span>
+          <span class="text-xs font-semibold text-white truncate">${p.name}</span>
+        </div>
+        <div class="text-[10px] text-slate-400 font-mono">#${p.rank} • ${p.school} • Score ${p.analyticsScore}</div>
+      </div>
+      <button data-draft-id="${p.id}" ${isUserClock ? '' : 'disabled'} class="mock-draft-btn px-2.5 py-1 rounded text-[11px] font-bold transition ${isUserClock ? 'bg-emerald-500 hover:bg-emerald-400 text-obsidian cursor-pointer' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">Draft</button>
+    </div>
+  `).join('');
+
+  const userPicks = state.mock.picks.filter(x => x.isUser);
+  document.getElementById('mock-user-haul').innerHTML = userPicks.length ? userPicks.map(x => `
+    <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+      <div class="flex items-center justify-between text-[10px] font-mono text-emerald-300">
+        <span>Pick ${x.label}</span>
+        <span class="pos-${x.player.pos} px-1 rounded">${x.player.pos}</span>
+      </div>
+      <div class="font-bold text-white text-xs mt-0.5">${x.player.name}</div>
+      <div class="text-[10px] text-slate-400">${x.player.school} • Score ${x.player.analyticsScore}</div>
+    </div>
+  `).join('') : '<div class="col-span-full text-slate-500 text-xs py-2">Click "Sim to My Pick" or draft directly when you are on the clock.</div>';
+
+  const recent = [...state.mock.picks].reverse();
+  document.getElementById('mock-board-log').innerHTML = recent.length ? recent.map(x => `
+    <div class="p-2 rounded-lg border text-xs ${x.isUser ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-obsidian border-line/70'}">
+      <div class="flex items-center justify-between text-[10px] font-mono">
+        <span class="${x.isUser ? 'text-emerald-300 font-bold' : 'text-slate-400'}">${x.label} • ${x.isUser ? 'YOU' : 'Team ' + x.teamSlot}</span>
+        <span class="pos-${x.player.pos} px-1 rounded">${x.player.pos}</span>
+      </div>
+      <div class="font-semibold text-white truncate mt-0.5">${x.player.name}</div>
+    </div>
+  `).join('') : '<div class="col-span-full text-slate-500 text-xs py-4 text-center">Draft board is ready. Choose your settings and click Sim to My Pick or Auto-Finish.</div>';
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  ['board', 'analytics', 'compare', 'tiers', 'mock', 'settings'].forEach(t => {
+    document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+  });
+  if (tab === 'board') renderBoard();
+  if (tab === 'analytics') renderAnalytics();
+  if (tab === 'compare') renderCompare();
+  if (tab === 'tiers') renderTiers();
+  if (tab === 'mock') renderMock();
+}
+
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function init() {
+  loadLocal();
+  recomputeAll();
+
+  // Populate archetypes filter
+  const archs = [...new Set(ENRICHED.map(p => p.arch))].sort();
+  document.getElementById('filter-arch').innerHTML = '<option value="ALL">All Archetypes</option>' +
+    archs.map(a => `<option value="${a}">${a}</option>`).join('');
+
+  // Sync scoring inputs
+  document.getElementById('sc-ppr').value = state.scoring.ppr;
+  document.getElementById('sc-tep').value = state.scoring.tePremium;
+  document.getElementById('sc-patd').value = state.scoring.passTdPts;
+  document.getElementById('sc-int').value = state.scoring.intPts;
+
+  syncMockSlots();
+
+  // Tab listeners
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+  // Stat mode toggle
+  document.getElementById('btn-mode-2026').addEventListener('click', () => {
+    state.statMode = '2026';
+    document.getElementById('btn-mode-2026').className = 'px-2.5 py-1 rounded-md font-semibold transition bg-sky-500 text-obsidian';
+    document.getElementById('btn-mode-career').className = 'px-2.5 py-1 rounded-md font-semibold transition text-slate-400 hover:text-white';
+    recomputeAll(); switchTab(state.tab);
+  });
+  document.getElementById('btn-mode-career').addEventListener('click', () => {
+    state.statMode = 'career';
+    document.getElementById('btn-mode-career').className = 'px-2.5 py-1 rounded-md font-semibold transition bg-sky-500 text-obsidian';
+    document.getElementById('btn-mode-2026').className = 'px-2.5 py-1 rounded-md font-semibold transition text-slate-400 hover:text-white';
+    recomputeAll(); switchTab(state.tab);
+  });
+
+  // Quick scoring preset
+  document.getElementById('quick-scoring').addEventListener('change', e => {
+    const preset = SCORING_PRESETS[e.target.value];
+    if (!preset) return;
+    state.scoring = { ...preset };
+    document.getElementById('sc-ppr').value = preset.ppr;
+    document.getElementById('sc-tep').value = preset.tePremium;
+    document.getElementById('sc-patd').value = preset.passTdPts;
+    document.getElementById('sc-int').value = preset.intPts;
+    saveLocal(); recomputeAll(); switchTab(state.tab);
+    showToast('Updated scoring rules');
+  });
+
+  // Board filters
+  document.querySelectorAll('.pos-filter').forEach(btn => btn.addEventListener('click', () => {
+    state.posFilter = btn.dataset.pos;
+    document.querySelectorAll('.pos-filter').forEach(b => b.classList.toggle('pill-active', b === btn));
+    renderBoard();
+  }));
+  document.getElementById('filter-status').addEventListener('change', e => { state.statusFilter = e.target.value; renderBoard(); });
+  document.getElementById('filter-arch').addEventListener('change', e => { state.archFilter = e.target.value; renderBoard(); });
+  document.getElementById('filter-tag').addEventListener('change', e => { state.tagFilter = e.target.value; renderBoard(); });
+  document.getElementById('search-input').addEventListener('input', e => { state.search = e.target.value.trim(); renderBoard(); });
+
+  // Sorting
+  document.querySelectorAll('.sort-th').forEach(th => th.addEventListener('click', () => {
+    const k = th.dataset.sort;
+    if (state.sortKey === k) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+    else { state.sortKey = k; state.sortDir = (k === 'rank' || k === 'name' || k === 'dtRank') ? 'asc' : 'desc'; }
+    renderBoard();
+  }));
+
+  // Delegated clicks for board rows, tag cycling, dossier cards, mock draft buttons
+  document.body.addEventListener('click', e => {
+    const tagBtn = e.target.closest('.cycle-tag');
+    if (tagBtn) {
+      const id = Number(tagBtn.dataset.tagId);
+      const cycle = ['', 'TARGET', 'SLEEPER', 'WATCH', 'FADE'];
+      const cur = state.tags[id] || '';
+      const next = cycle[(cycle.indexOf(cur) + 1) % cycle.length];
+      if (next) state.tags[id] = next; else delete state.tags[id];
+      saveLocal(); recomputeAll(); renderBoard();
+      return;
+    }
+    const row = e.target.closest('tr[data-open-id], .open-dossier-card[data-open-id]');
+    if (row) { openDossier(Number(row.dataset.openId)); return; }
+    const draftBtn = e.target.closest('.mock-draft-btn');
+    if (draftBtn && !draftBtn.disabled) { userDraftPlayer(Number(draftBtn.dataset.draftId)); }
+  });
+
+  // Dossier close
+  document.getElementById('btn-close-dossier').addEventListener('click', closeDossier);
+  document.getElementById('dossier-backdrop').addEventListener('click', e => { if (e.target.id === 'dossier-backdrop') closeDossier(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDossier(); });
+
+  // Analytics controls
+  ['scatter-x', 'scatter-y', 'scatter-pos'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderAnalytics);
+  });
+
+  // Compare presets
+  const PRESET_MAP = {
+    heisman: [1, 6, 63, 64],
+    qbs: [3, 6, 9, 15],
+    rbs: [4, 29, 7, 12],
+    wrs: [1, 2, 10, 32],
+    tes: [16, 20, 22, 62]
+  };
+  document.querySelectorAll('.compare-preset').forEach(btn => btn.addEventListener('click', () => {
+    state.compareIds = [...PRESET_MAP[btn.dataset.preset]];
+    renderCompare();
+  }));
+
+  // Tier pos filters
+  document.querySelectorAll('.tier-pos-btn').forEach(btn => btn.addEventListener('click', () => {
+    state.tierPos = btn.dataset.tpos;
+    document.querySelectorAll('.tier-pos-btn').forEach(b => b.classList.toggle('pill-active', b === btn));
+    renderTiers();
+  }));
+
+  // Mock controls
+  document.getElementById('mock-teams').addEventListener('change', syncMockSlots);
+  document.getElementById('btn-mock-start').addEventListener('click', startMock);
+  document.getElementById('btn-mock-sim-turn').addEventListener('click', () => {
+    if (!state.mock.active) startMock();
+    while (true) {
+      const m = getCurrentPickMeta();
+      if (!m || m.teamSlot === state.mock.userSlot) break;
+      aiPickOne();
+    }
+    renderMock();
+  });
+  document.getElementById('btn-mock-sim-all').addEventListener('click', () => {
+    if (!state.mock.active) startMock();
+    while (aiPickOne()) {}
+    renderMock();
+    showToast('Mock draft completed');
+  });
+  document.querySelectorAll('.mock-pos-btn').forEach(btn => btn.addEventListener('click', () => {
+    state.mock.posFilter = btn.dataset.mpos;
+    document.querySelectorAll('.mock-pos-btn').forEach(b => b.classList.toggle('pill-active', b === btn));
+    renderMock();
+  }));
+
+  // Settings & Export/Import
+  document.getElementById('btn-apply-scoring').addEventListener('click', () => {
+    state.scoring = {
+      ppr: parseFloat(document.getElementById('sc-ppr').value) || 0,
+      tePremium: parseFloat(document.getElementById('sc-tep').value) || 0,
+      passTdPts: parseFloat(document.getElementById('sc-patd').value) || 4,
+      intPts: parseFloat(document.getElementById('sc-int').value) || -2
+    };
+    saveLocal(); recomputeAll(); renderBoard();
+    showToast('Custom scoring applied across all metrics');
+  });
+
+  document.getElementById('btn-reset-all').addEventListener('click', () => {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state.tags = {};
+    state.customNotes = {};
+    state.scoring = { ...SCORING_PRESETS.sf_tep05 };
+    recomputeAll(); switchTab('board');
+    showToast('Reset to universal defaults');
+  });
+
+  document.getElementById('btn-export-csv').addEventListener('click', () => {
+    const hdr = ['Rank','Score','Name','Pos','School','HT','WT','Class','Archetype','Declared','Heisman','GP','PassYds','PassTD','INT','RushYds','RushTD','Rec','RecYds','RecTD','PFF','FantasyPPG','NFLProj','Tag'];
+    const lines = [hdr.join(',')].concat(getFiltered().map(p => [
+      p.rank, p.analyticsScore, `"${p.name}"`, p.pos, `"${p.school}"`, `"${p.ht||''}"`, p.wt||'', p.cls||'', `"${p.arch}"`,
+      p.declared, p.heisman, p.gp, p.py, p.ptd, p.ints, p.ry, p.rtd, p.rec, p.recy, p.rectd, p.pff||'', p.ppg!==null?p.ppg.toFixed(2):'', `"${p.nflProj}"`, p.userTag
+    ].join(',')));
+    downloadFile('2027_nfl_draft_war_room.csv', lines.join('\n'), 'text/csv');
+    showToast('Exported filtered board to CSV');
+  });
+
+  document.getElementById('btn-mock-export').addEventListener('click', () => {
+    const lines = ['Pick,Round,Team,Player,Pos,School,Score'].concat(state.mock.picks.map(x =>
+      `${x.label},${x.rd},${x.isUser?'YOU':'Team '+x.teamSlot},"${x.player.name}",${x.player.pos},"${x.player.school}",${x.player.analyticsScore}`
+    ));
+    downloadFile('2027_universal_mock_draft.csv', lines.join('\n'), 'text/csv');
+    showToast('Exported mock draft CSV');
+  });
+
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const payload = { version: '2.0', scoring: state.scoring, tags: state.tags, notes: state.customNotes, teamOverlay: { picks: [], roster: [] } };
+    downloadFile('2027_war_room_config.json', JSON.stringify(payload, null, 2), 'application/json');
+    showToast('Downloaded portable JSON config');
+  });
+
+  document.getElementById('input-import-json').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const cfg = JSON.parse(reader.result);
+        if (cfg.scoring) state.scoring = { ...state.scoring, ...cfg.scoring };
+        if (cfg.tags) state.tags = cfg.tags;
+        if (cfg.notes) state.customNotes = cfg.notes;
+        saveLocal(); recomputeAll(); switchTab('board');
+        showToast('Imported custom config JSON');
+      } catch (err) {
+        showToast('Invalid JSON file');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  renderBoard();
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

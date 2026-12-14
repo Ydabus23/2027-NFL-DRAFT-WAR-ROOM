@@ -1,0 +1,27 @@
+name: Weekly Sunday CFB Stats Sync
+
+on:
+  schedule:
+    - cron: '0 8 * * 0' # Every Sunday at 08:00 UTC (3:00 AM ET)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run ESPN CFB Stat Sync
+        run: python3 scripts/sync_cfb_stats.py
+      - name: Commit Updated Prospects
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/prospects.json
+          git diff --staged --quiet || git commit -m "chore: weekly Sunday CFB stat sync"
+          git push

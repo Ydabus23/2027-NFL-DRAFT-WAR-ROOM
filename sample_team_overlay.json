@@ -1,0 +1,21 @@
+{
+  "version": "2.0",
+  "scoring": {
+    "ppr": 1.0,
+    "tePremium": 0.5,
+    "passTdPts": 4,
+    "intPts": -2
+  },
+  "tags": {
+    "1": "TARGET",
+    "6": "TARGET",
+    "16": "TARGET"
+  },
+  "notes": {
+    "1": "2026 Heisman Winner - consensus 1.01 cornerstone."
+  },
+  "teamOverlay": {
+    "picks": [],
+    "roster": []
+  }
+}
