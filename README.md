@@ -16,10 +16,13 @@ Built as a single self-contained HTML/Tailwind/Chart.js application so anyone ca
 - **Modular Team Layer (`config/sample_team_overlay.json`):** Export and import custom rankings, tags, notes, and team-specific pick/roster overlays via portable JSON without modifying the core app.
 
 ## Quick Start
+## Quick Start
 1. **Live App (No Setup):** Open the hosted dashboard directly at **[ydabus23.github.io/2027-NFL-DRAFT-WAR-ROOM](https://ydabus23.github.io/2027-NFL-DRAFT-WAR-ROOM/)**.
 2. **Run Locally / Fork:** Clone the repo and open `index.html` in any browser, or serve it locally:
    ```bash
    python3 -m http.server 8000
+   ```
+   then visit `http://localhost:8000`.
 
 ## Data Sources
 - **2026 Regular Season & Heisman Voting:** Official NCAA/Heisman Trophy final voting & box scores (Dec 12, 2026)
