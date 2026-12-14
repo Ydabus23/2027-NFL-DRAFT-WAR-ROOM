@@ -13,9 +13,8 @@ Built as a single self-contained HTML/Tailwind/Chart.js application so anyone ca
 - **Analytics Lab:** Interactive production-vs.-efficiency scatter matrix (clickable nodes open full player dossiers), positional tier depth chart, and dynamic efficiency leaderboards.
 - **Head-to-Head Comparator:** 5-axis normalized positional percentile radar chart + side-by-side stat table with presets (e.g., *2026 Heisman 4*, *Top 4 QBs/RBs/WRs/TEs*).
 - **Universal Mock Draft Simulator:** Supports 8/10/12/14-team leagues, Superflex or 1QB, Linear or Snake order, 2–4 rounds, AI draft logic, and CSV export.
-- **Modular Team Layer (`config/sample_team_overlay.json`):** Export and import custom rankings, tags, notes, and team-specific pick/roster overlays via portable JSON without modifying the core app.
+- **Modular Team Layer (`sample_team_overlay.json`):** Export and import custom rankings, tags, notes, and team-specific pick/roster overlays via portable JSON without modifying the core app.
 
-## Quick Start
 ## Quick Start
 1. **Live App (No Setup):** Open the hosted dashboard directly at **[ydabus23.github.io/2027-NFL-DRAFT-WAR-ROOM](https://ydabus23.github.io/2027-NFL-DRAFT-WAR-ROOM/)**.
 2. **Run Locally / Fork:** Clone the repo and open `index.html` in any browser, or serve it locally:
