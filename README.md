@@ -1,5 +1,7 @@
 # 2027 NFL Draft & Dynasty Analytics War Room (Universal v2.0)
 
+**[🚀 Launch the Live 2027 NFL Draft War Room →](https://ydabus23.github.io/2027-NFL-DRAFT-WAR-ROOM/)**
+
 An open-source, zero-backend interactive analytics dashboard for evaluating the **2027 NFL Draft offensive skill class (64 prospects across QB, RB, WR, TE)**—updated through the **December 12, 2026 Heisman Trophy Ceremony**.
 
 Built as a single self-contained HTML/Tailwind/Chart.js application so anyone can run it locally or host it directly on **GitHub Pages**.
